@@ -1,0 +1,241 @@
+module lazy_verification_proof {
+
+// A small UCLID5 model for the paper-level first-exposure proof.
+// The structure mirrors TAP's self-composed proofs: two executions are
+// stepped under the same adversarial block schedule, and an invariant relates
+// their protected architectural states.
+
+type block_id_t = enum {
+  block_0,
+  block_1,
+  block_2,
+  block_3
+};
+
+type word_t = integer;
+type arch_state_t = integer;
+type measurement_t = integer;
+
+type program_t = [block_id_t]word_t;
+type metadata_t = [block_id_t]measurement_t;
+type exposed_t = [block_id_t]boolean;
+
+const k0_measurement_t : measurement_t = 0;
+const kTraceBound : integer = 8;
+
+function block2int(i : block_id_t) : integer;
+function update_digest(x : integer, m : measurement_t) : measurement_t;
+function delta(s : arch_state_t, b : word_t) : arch_state_t;
+
+// TAP uses collision/second-preimage resistance axioms for update_digest.
+// We need the second-preimage direction: equal digests imply equal inputs.
+axiom second_preimage_resistant :
+  (forall (x1, x2 : integer, t1, t2 : measurement_t) ::
+    (update_digest(x1, t1) == update_digest(x2, t2)) ==>
+      (x1 == x2 && t1 == t2));
+
+define leaf_digest(i : block_id_t, w : word_t) : measurement_t
+= update_digest(block2int(i), update_digest(w, k0_measurement_t));
+
+define metadata_matches(meta : metadata_t, base : program_t) : boolean
+= (forall (i : block_id_t) :: meta[i] == leaf_digest(i, base[i]));
+
+procedure [inline] ProveMetadataBinding(
+  base     : program_t,
+  meta     : metadata_t,
+  i        : block_id_t,
+  supplied : word_t
+)
+  requires metadata_matches(meta, base);
+  requires leaf_digest(i, supplied) == meta[i];
+  ensures supplied == base[i];
+{
+  assert meta[i] == leaf_digest(i, base[i]);
+  assert leaf_digest(i, supplied) == leaf_digest(i, base[i]);
+  assert update_digest(supplied, k0_measurement_t) ==
+         update_digest(base[i], k0_measurement_t);
+  assert supplied == base[i];
+}
+
+procedure [inline] LazyAdmit(
+  base      : program_t,
+  candidate : program_t,
+  meta      : metadata_t,
+  i         : block_id_t
+)
+  returns (accepted : boolean, admitted : word_t)
+  requires metadata_matches(meta, base);
+  ensures admitted == candidate[i];
+  ensures accepted <==> (leaf_digest(i, candidate[i]) == meta[i]);
+  ensures accepted ==> admitted == base[i];
+{
+  admitted = candidate[i];
+  accepted = leaf_digest(i, admitted) == meta[i];
+
+  if (accepted) {
+    call ProveMetadataBinding(base, meta, i, admitted);
+    assert admitted == base[i];
+  }
+}
+
+procedure [inline] ProveAcceptedStepPreservesState(
+  base             : program_t,
+  candidate        : program_t,
+  meta             : metadata_t,
+  exposed          : exposed_t,
+  state_base       : arch_state_t,
+  state_lazy       : arch_state_t,
+  i                : block_id_t
+)
+  returns (
+    accepted       : boolean,
+    next_base      : arch_state_t,
+    next_lazy      : arch_state_t,
+    exposed_next   : exposed_t
+  )
+  requires metadata_matches(meta, base);
+  requires state_base == state_lazy;
+  requires (forall (j : block_id_t) :: exposed[j] ==> candidate[j] == base[j]);
+  ensures accepted <==> (leaf_digest(i, candidate[i]) == meta[i]);
+  ensures accepted ==> next_base == next_lazy;
+  ensures accepted ==> (forall (j : block_id_t) :: exposed_next[j] ==> candidate[j] == base[j]);
+  ensures !accepted ==> exposed_next == exposed;
+{
+  var admitted_base : word_t;
+  var admitted_lazy : word_t;
+
+  admitted_base = base[i];
+  call (accepted, admitted_lazy) = LazyAdmit(base, candidate, meta, i);
+
+  next_base = state_base;
+  next_lazy = state_lazy;
+  exposed_next = exposed;
+
+  if (accepted) {
+    assert admitted_lazy == admitted_base;
+    next_base = delta(state_base, admitted_base);
+    next_lazy = delta(state_lazy, admitted_lazy);
+    assert next_base == next_lazy;
+
+    exposed_next[i] = true;
+    assert candidate[i] == base[i];
+    assert (forall (j : block_id_t) :: exposed_next[j] ==> candidate[j] == base[j]);
+  }
+}
+
+procedure ProveTracePreservation()
+{
+  var base       : program_t;
+  var candidate  : program_t;
+  var meta       : metadata_t;
+  var exposed    : exposed_t;
+  var st_base    : arch_state_t;
+  var st_lazy    : arch_state_t;
+  var next_base  : arch_state_t;
+  var next_lazy  : arch_state_t;
+  var exp_next   : exposed_t;
+  var touched    : block_id_t;
+  var accepted   : boolean;
+  var step       : integer;
+
+  havoc base;
+  havoc candidate;
+  havoc meta;
+  havoc st_base;
+  havoc exposed;
+
+  assume metadata_matches(meta, base);
+  assume (forall (j : block_id_t) :: !exposed[j]);
+
+  st_lazy = st_base;
+  step = 0;
+
+  while (step < kTraceBound)
+    invariant step >= 0 && step <= kTraceBound;
+    invariant metadata_matches(meta, base);
+    invariant st_base == st_lazy;
+    invariant (forall (j : block_id_t) :: exposed[j] ==> candidate[j] == base[j]);
+  {
+    havoc touched;
+
+    call (accepted, next_base, next_lazy, exp_next) =
+      ProveAcceptedStepPreservesState(
+        base, candidate, meta, exposed, st_base, st_lazy, touched);
+
+    // Rejected lazy checks model aborting executions; only accepted traces
+    // contribute to the theorem.
+    assume accepted;
+
+    st_base = next_base;
+    st_lazy = next_lazy;
+    exposed = exp_next;
+    step = step + 1;
+  }
+
+  assert st_base == st_lazy;
+}
+
+procedure ProveBaselineTraceCanRunUnderLazyVerification()
+{
+  var base       : program_t;
+  var candidate  : program_t;
+  var meta       : metadata_t;
+  var exposed    : exposed_t;
+  var st_base    : arch_state_t;
+  var st_lazy    : arch_state_t;
+  var next_base  : arch_state_t;
+  var next_lazy  : arch_state_t;
+  var exp_next   : exposed_t;
+  var touched    : block_id_t;
+  var accepted   : boolean;
+  var step       : integer;
+
+  havoc base;
+  havoc candidate;
+  havoc meta;
+  havoc st_base;
+  havoc exposed;
+
+  assume metadata_matches(meta, base);
+  assume (forall (j : block_id_t) :: candidate[j] == base[j]);
+  assume (forall (j : block_id_t) :: !exposed[j]);
+
+  st_lazy = st_base;
+  step = 0;
+
+  while (step < kTraceBound)
+    invariant step >= 0 && step <= kTraceBound;
+    invariant metadata_matches(meta, base);
+    invariant (forall (j : block_id_t) :: candidate[j] == base[j]);
+    invariant st_base == st_lazy;
+    invariant (forall (j : block_id_t) :: exposed[j] ==> candidate[j] == base[j]);
+  {
+    havoc touched;
+
+    call (accepted, next_base, next_lazy, exp_next) =
+      ProveAcceptedStepPreservesState(
+        base, candidate, meta, exposed, st_base, st_lazy, touched);
+
+    assert leaf_digest(touched, candidate[touched]) == meta[touched];
+    assert accepted;
+
+    st_base = next_base;
+    st_lazy = next_lazy;
+    exposed = exp_next;
+    step = step + 1;
+  }
+
+  assert st_base == st_lazy;
+}
+
+control {
+  set_solver_option(":timeout", 480000);
+
+  verif_trace_preservation = verify(ProveTracePreservation);
+  verif_baseline_trace_can_run = verify(ProveBaselineTraceCanRunUnderLazyVerification);
+
+  check;
+  print_results;
+}
+
+}
