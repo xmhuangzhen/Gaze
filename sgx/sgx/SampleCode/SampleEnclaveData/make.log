@@ -1,0 +1,349 @@
+make[1]: Entering directory '/data1/cjh/gaze_artifact/sgx/SampleCode/SampleEnclaveData'
+GEN  =>  App/Enclave_u.h
+cc1: warning: /data1/cjh/enclave-quickstart/sgxsdk/../../common/inc/internal: No such file or directory [-Wmissing-include-dirs]
+CC   <=  App/Enclave_u.c
+cc1plus: warning: /data1/cjh/enclave-quickstart/sgxsdk/../../common/inc/internal: No such file or directory [-Wmissing-include-dirs]
+CXX  <=  App/App.cpp
+cc1plus: warning: /data1/cjh/enclave-quickstart/sgxsdk/../../common/inc/internal: No such file or directory [-Wmissing-include-dirs]
+CXX  <=  App/Edger8rSyntax/Arrays.cpp
+cc1plus: warning: /data1/cjh/enclave-quickstart/sgxsdk/../../common/inc/internal: No such file or directory [-Wmissing-include-dirs]
+CXX  <=  App/Edger8rSyntax/Functions.cpp
+cc1plus: warning: /data1/cjh/enclave-quickstart/sgxsdk/../../common/inc/internal: No such file or directory [-Wmissing-include-dirs]
+CXX  <=  App/Edger8rSyntax/Pointers.cpp
+cc1plus: warning: /data1/cjh/enclave-quickstart/sgxsdk/../../common/inc/internal: No such file or directory [-Wmissing-include-dirs]
+CXX  <=  App/Edger8rSyntax/Types.cpp
+cc1plus: warning: /data1/cjh/enclave-quickstart/sgxsdk/../../common/inc/internal: No such file or directory [-Wmissing-include-dirs]
+CXX  <=  App/TrustedLibrary/Libc.cpp
+cc1plus: warning: /data1/cjh/enclave-quickstart/sgxsdk/../../common/inc/internal: No such file or directory [-Wmissing-include-dirs]
+CXX  <=  App/TrustedLibrary/Libcxx.cpp
+cc1plus: warning: /data1/cjh/enclave-quickstart/sgxsdk/../../common/inc/internal: No such file or directory [-Wmissing-include-dirs]
+CXX  <=  App/TrustedLibrary/Thread.cpp
+LINK =>  app
+GEN  =>  Enclave/Enclave_t.h
+CC   <=  Enclave/Enclave_t.c
+CXX  <=  Enclave/Edger8rSyntax/Arrays.cpp
+CXX  <=  Enclave/Edger8rSyntax/Functions.cpp
+CXX  <=  Enclave/Edger8rSyntax/Pointers.cpp
+CXX  <=  Enclave/Edger8rSyntax/Types.cpp
+In file included from Enclave/Enclave.cpp:38:
+/data1/cjh/gaze_artifact/sgx/common/inc/sgx_sections.h:109:14: warning: redundant redeclaration of ‘sgx_status_t sgx_muse_trusted_register_pf_exception_handler()’ in same scope [-Wredundant-decls]
+  109 | sgx_status_t sgx_muse_trusted_register_pf_exception_handler(void);
+      |              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from Enclave/Enclave.cpp:33:
+Enclave/Enclave_t.h:42:14: note: previous declaration of ‘sgx_status_t sgx_muse_trusted_register_pf_exception_handler()’
+   42 | sgx_status_t sgx_muse_trusted_register_pf_exception_handler(void);
+      |              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+CXX  <=  Enclave/Enclave.cpp
+CXX  <=  Enclave/TrustedLibrary/Libc.cpp
+In file included from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/cwchar:110,
+                 from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/__string:60,
+                 from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/string_view:179,
+                 from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/string:511,
+                 from Enclave/TrustedLibrary/Libcxx.cpp:34:
+/data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/__support/sgx/support.h:6:8: warning: redundant redeclaration of ‘size_t mbsnrtowcs(wchar_t*, const char**, size_t, size_t, mbstate_t*)’ in same scope [-Wredundant-decls]
+    6 | size_t mbsnrtowcs(wchar_t *dst, const char **src,
+      |        ^~~~~~~~~~
+In file included from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/iosfwd:95,
+                 from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/__debug:17,
+                 from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/utility:206,
+                 from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/algorithm:652,
+                 from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/__string:57:
+/data1/cjh/enclave-quickstart/sgxsdk/include/tlibc/wchar.h:132:27: note: previous declaration of ‘size_t mbsnrtowcs(wchar_t*, const char**, size_t, size_t, mbstate_t*)’
+  132 | size_t      _TLIBC_CDECL_ mbsnrtowcs(wchar_t *__restrict, const char **__restrict, size_t, size_t, mbstate_t *__restrict);
+      |                           ^~~~~~~~~~
+/data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/__support/sgx/support.h:8:8: warning: redundant redeclaration of ‘size_t wcsnrtombs(char*, const wchar_t**, size_t, size_t, mbstate_t*)’ in same scope [-Wredundant-decls]
+    8 | size_t wcsnrtombs(char *dst, const wchar_t **src,
+      |        ^~~~~~~~~~
+/data1/cjh/enclave-quickstart/sgxsdk/include/tlibc/wchar.h:131:27: note: previous declaration of ‘size_t wcsnrtombs(char*, const wchar_t**, size_t, size_t, mbstate_t*)’
+  131 | size_t      _TLIBC_CDECL_ wcsnrtombs(char *__restrict, const wchar_t **__restrict, size_t, size_t, mbstate_t *__restrict);
+      |                           ^~~~~~~~~~
+CXX  <=  Enclave/TrustedLibrary/Libcxx.cpp
+CXX  <=  Enclave/TrustedLibrary/Thread.cpp
+LINK =>  enclave.so
+Generate hash section for muse pages in enclave.
+[traverser_parameter manage_metadata.cpp:121] ProdID = 0
+[traverser_parameter manage_metadata.cpp:121] ISVSVN = 0
+[traverser_parameter manage_metadata.cpp:121] StackMaxSize = 0x40000
+[traverser_parameter manage_metadata.cpp:121] HeapMaxSize = 0x100000
+[traverser_parameter manage_metadata.cpp:121] TCSNum = 1
+[traverser_parameter manage_metadata.cpp:121] TCSPolicy = 1
+[traverser_parameter manage_metadata.cpp:121] DisableDebug = 0
+[traverser_parameter manage_metadata.cpp:121] MiscSelect = 1
+[traverser_parameter manage_metadata.cpp:121] MiscMask = 0xFFFFFFFF
+Hashing MUSE range rva [0x3d000, 0x7e000)
+8a16af824989d7937d0b84a23dfa22e476dc9d7fc1e97e965574b47eecfa883cad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7Finished hashing MUSE range rva [0x3d000, 0x7e000)
+.sgx_hash rva=0xb1000, file_offset=0x8f000
+test_data_written_to_file: file_name=enclave_tmp.so, offset=0x8f000
+Number of hashed pages written: 65
+4K bitmap base idx=61, pages=65, bytes=9
+Total segs: 65
+Hashed Page VA: 0x3d000, Flags=0x203, seg_idx=0, seg_count=1, Hash: 8a16af824989d7937d0b84a23dfa22e476dc9d7fc1e97e965574b47eecfa883c
+    seg[0]: va=0x3d000 size=0x1000 flags=0x203
+Hashed Page VA: 0x3e000, Flags=0x203, seg_idx=1, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x3e000 size=0x1000 flags=0x203
+Hashed Page VA: 0x3f000, Flags=0x203, seg_idx=2, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x3f000 size=0x1000 flags=0x203
+Hashed Page VA: 0x40000, Flags=0x203, seg_idx=3, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x40000 size=0x1000 flags=0x203
+Hashed Page VA: 0x41000, Flags=0x203, seg_idx=4, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x41000 size=0x1000 flags=0x203
+Hashed Page VA: 0x42000, Flags=0x203, seg_idx=5, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x42000 size=0x1000 flags=0x203
+Hashed Page VA: 0x43000, Flags=0x203, seg_idx=6, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x43000 size=0x1000 flags=0x203
+Hashed Page VA: 0x44000, Flags=0x203, seg_idx=7, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x44000 size=0x1000 flags=0x203
+Hashed Page VA: 0x45000, Flags=0x203, seg_idx=8, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x45000 size=0x1000 flags=0x203
+Hashed Page VA: 0x46000, Flags=0x203, seg_idx=9, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x46000 size=0x1000 flags=0x203
+Hashed Page VA: 0x47000, Flags=0x203, seg_idx=10, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x47000 size=0x1000 flags=0x203
+Hashed Page VA: 0x48000, Flags=0x203, seg_idx=11, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x48000 size=0x1000 flags=0x203
+Hashed Page VA: 0x49000, Flags=0x203, seg_idx=12, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x49000 size=0x1000 flags=0x203
+Hashed Page VA: 0x4a000, Flags=0x203, seg_idx=13, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x4a000 size=0x1000 flags=0x203
+Hashed Page VA: 0x4b000, Flags=0x203, seg_idx=14, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x4b000 size=0x1000 flags=0x203
+Hashed Page VA: 0x4c000, Flags=0x203, seg_idx=15, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x4c000 size=0x1000 flags=0x203
+Hashed Page VA: 0x4d000, Flags=0x203, seg_idx=16, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x4d000 size=0x1000 flags=0x203
+Hashed Page VA: 0x4e000, Flags=0x203, seg_idx=17, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x4e000 size=0x1000 flags=0x203
+Hashed Page VA: 0x4f000, Flags=0x203, seg_idx=18, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x4f000 size=0x1000 flags=0x203
+Hashed Page VA: 0x50000, Flags=0x203, seg_idx=19, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x50000 size=0x1000 flags=0x203
+Hashed Page VA: 0x51000, Flags=0x203, seg_idx=20, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x51000 size=0x1000 flags=0x203
+Hashed Page VA: 0x52000, Flags=0x203, seg_idx=21, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x52000 size=0x1000 flags=0x203
+Hashed Page VA: 0x53000, Flags=0x203, seg_idx=22, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x53000 size=0x1000 flags=0x203
+Hashed Page VA: 0x54000, Flags=0x203, seg_idx=23, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x54000 size=0x1000 flags=0x203
+Hashed Page VA: 0x55000, Flags=0x203, seg_idx=24, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x55000 size=0x1000 flags=0x203
+Hashed Page VA: 0x56000, Flags=0x203, seg_idx=25, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x56000 size=0x1000 flags=0x203
+Hashed Page VA: 0x57000, Flags=0x203, seg_idx=26, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x57000 size=0x1000 flags=0x203
+Hashed Page VA: 0x58000, Flags=0x203, seg_idx=27, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x58000 size=0x1000 flags=0x203
+Hashed Page VA: 0x59000, Flags=0x203, seg_idx=28, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x59000 size=0x1000 flags=0x203
+Hashed Page VA: 0x5a000, Flags=0x203, seg_idx=29, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x5a000 size=0x1000 flags=0x203
+Hashed Page VA: 0x5b000, Flags=0x203, seg_idx=30, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x5b000 size=0x1000 flags=0x203
+Hashed Page VA: 0x5c000, Flags=0x203, seg_idx=31, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x5c000 size=0x1000 flags=0x203
+Hashed Page VA: 0x5d000, Flags=0x203, seg_idx=32, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x5d000 size=0x1000 flags=0x203
+Hashed Page VA: 0x5e000, Flags=0x203, seg_idx=33, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x5e000 size=0x1000 flags=0x203
+Hashed Page VA: 0x5f000, Flags=0x203, seg_idx=34, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x5f000 size=0x1000 flags=0x203
+Hashed Page VA: 0x60000, Flags=0x203, seg_idx=35, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x60000 size=0x1000 flags=0x203
+Hashed Page VA: 0x61000, Flags=0x203, seg_idx=36, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x61000 size=0x1000 flags=0x203
+Hashed Page VA: 0x62000, Flags=0x203, seg_idx=37, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x62000 size=0x1000 flags=0x203
+Hashed Page VA: 0x63000, Flags=0x203, seg_idx=38, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x63000 size=0x1000 flags=0x203
+Hashed Page VA: 0x64000, Flags=0x203, seg_idx=39, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x64000 size=0x1000 flags=0x203
+Hashed Page VA: 0x65000, Flags=0x203, seg_idx=40, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x65000 size=0x1000 flags=0x203
+Hashed Page VA: 0x66000, Flags=0x203, seg_idx=41, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x66000 size=0x1000 flags=0x203
+Hashed Page VA: 0x67000, Flags=0x203, seg_idx=42, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x67000 size=0x1000 flags=0x203
+Hashed Page VA: 0x68000, Flags=0x203, seg_idx=43, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x68000 size=0x1000 flags=0x203
+Hashed Page VA: 0x69000, Flags=0x203, seg_idx=44, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x69000 size=0x1000 flags=0x203
+Hashed Page VA: 0x6a000, Flags=0x203, seg_idx=45, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x6a000 size=0x1000 flags=0x203
+Hashed Page VA: 0x6b000, Flags=0x203, seg_idx=46, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x6b000 size=0x1000 flags=0x203
+Hashed Page VA: 0x6c000, Flags=0x203, seg_idx=47, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x6c000 size=0x1000 flags=0x203
+Hashed Page VA: 0x6d000, Flags=0x203, seg_idx=48, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x6d000 size=0x1000 flags=0x203
+Hashed Page VA: 0x6e000, Flags=0x203, seg_idx=49, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x6e000 size=0x1000 flags=0x203
+Hashed Page VA: 0x6f000, Flags=0x203, seg_idx=50, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x6f000 size=0x1000 flags=0x203
+Hashed Page VA: 0x70000, Flags=0x203, seg_idx=51, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x70000 size=0x1000 flags=0x203
+Hashed Page VA: 0x71000, Flags=0x203, seg_idx=52, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x71000 size=0x1000 flags=0x203
+Hashed Page VA: 0x72000, Flags=0x203, seg_idx=53, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x72000 size=0x1000 flags=0x203
+Hashed Page VA: 0x73000, Flags=0x203, seg_idx=54, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x73000 size=0x1000 flags=0x203
+Hashed Page VA: 0x74000, Flags=0x203, seg_idx=55, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x74000 size=0x1000 flags=0x203
+Hashed Page VA: 0x75000, Flags=0x203, seg_idx=56, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x75000 size=0x1000 flags=0x203
+Hashed Page VA: 0x76000, Flags=0x203, seg_idx=57, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x76000 size=0x1000 flags=0x203
+Hashed Page VA: 0x77000, Flags=0x203, seg_idx=58, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x77000 size=0x1000 flags=0x203
+Hashed Page VA: 0x78000, Flags=0x203, seg_idx=59, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x78000 size=0x1000 flags=0x203
+Hashed Page VA: 0x79000, Flags=0x203, seg_idx=60, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x79000 size=0x1000 flags=0x203
+Hashed Page VA: 0x7a000, Flags=0x203, seg_idx=61, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x7a000 size=0x1000 flags=0x203
+Hashed Page VA: 0x7b000, Flags=0x203, seg_idx=62, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x7b000 size=0x1000 flags=0x203
+Hashed Page VA: 0x7c000, Flags=0x203, seg_idx=63, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x7c000 size=0x1000 flags=0x203
+Hashed Page VA: 0x7d000, Flags=0x203, seg_idx=64, seg_count=1, Hash: ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7
+    seg[0]: va=0x7d000 size=0x1000 flags=0x203
+Succeed.
+<EnclaveConfiguration>
+    <ProdID>0</ProdID>
+    <ISVSVN>0</ISVSVN>
+    <StackMaxSize>0x40000</StackMaxSize>
+    <HeapMaxSize>0x100000</HeapMaxSize>
+    <TCSNum>1</TCSNum>
+    <TCSPolicy>1</TCSPolicy>
+    <!-- Recommend changing 'DisableDebug' to 1 to make the enclave undebuggable for enclave release -->
+    <DisableDebug>0</DisableDebug>
+    <MiscSelect>1</MiscSelect>
+    <MiscMask>0xFFFFFFFF</MiscMask>
+</EnclaveConfiguration>
+GENHASH =>  genhash_for_enclave
+There is no enclave test key<Enclave_private_test.pem>.
+The project will generate a key<Enclave_private_test.pem> for test.
+[traverser_parameter manage_metadata.cpp:121] ProdID = 0
+[traverser_parameter manage_metadata.cpp:121] ISVSVN = 0
+[traverser_parameter manage_metadata.cpp:121] StackMaxSize = 0x40000
+[traverser_parameter manage_metadata.cpp:121] HeapMaxSize = 0x100000
+[traverser_parameter manage_metadata.cpp:121] TCSNum = 1
+[traverser_parameter manage_metadata.cpp:121] TCSPolicy = 1
+[traverser_parameter manage_metadata.cpp:121] DisableDebug = 0
+[traverser_parameter manage_metadata.cpp:121] MiscSelect = 1
+[traverser_parameter manage_metadata.cpp:121] MiscMask = 0xFFFFFFFF
+tcs_num 1, tcs_max_num 1, tcs_min_pool 1
+[check_xml_parameter manage_metadata.cpp:620] RSRV_MIN_SIZE  = 0x0000000000000000
+[check_xml_parameter manage_metadata.cpp:621] RSRV_INIT_SIZE = 0x0000000000000000
+[check_xml_parameter manage_metadata.cpp:622] RSRV_MAX_SIZE  = 0x0000000000000000
+[check_xml_parameter manage_metadata.cpp:623] USER_REGION_SIZE  = 0x0000000000000000
+[0;32mINFO: SGX2 only enclave, can only run on SGX2 platform.
+[0mTotal user region size: 0x0000000000020000
+Total edmm overhead: 0x0000000000010000
+[update_layout_entries manage_metadata.cpp:897] 
+	Entry Id( 0) =    1, HEAP_MIN        ,  Page Count =     1,  Attributes = 0x01,  Flags = 0x0000000000000203,  RVA = 0x0000000000333000 --- 0x0000000000333FFF
+	Entry Id( 1) =    2, HEAP_INIT       ,  Page Count =   255,  Attributes = 0x19,  Flags = 0x0000000000000203,  RVA = 0x0000000000334000 --- 0x0000000000432FFF
+	Entry Id( 2) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000433000 --- 0x0000000000442FFF
+	Entry Id( 3) =    7, STACK_MAX       ,  Page Count =    62,  Attributes = 0x5B,  Flags = 0x0000000000000203,  RVA = 0x0000000000443000 --- 0x0000000000480FFF
+	Entry Id( 4) =    8, STACK_MIN       ,  Page Count =     2,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x0000000000481000 --- 0x0000000000482FFF
+	Entry Id( 5) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000483000 --- 0x0000000000492FFF
+	Entry Id( 6) =    4, TCS             ,  Page Count =     1,  Attributes = 0x03,  Flags = 0x0000000000000100,  RVA = 0x0000000000493000 --- 0x0000000000493FFF
+	Entry Id( 7) =    6, SSA             ,  Page Count =     2,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x0000000000494000 --- 0x0000000000495FFF
+	Entry Id( 8) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000496000 --- 0x00000000004A5FFF
+	Entry Id( 9) =    5, TD              ,  Page Count =     1,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x00000000004A6000 --- 0x00000000004A6FFF
+	Entry Id(10) =   23, USER_REGION     ,  Page Count =    32,  Attributes = 0x08,  Flags = 0x0000000000000203,  RVA = 0x00000000004A7000 --- 0x00000000004C6FFF
+[build_layout_entries manage_metadata.cpp:1030] 
+Enclave: Size = 0x00000000004C7000, Rounded Size = 0x0000000000800000
+	Entry Id( 0) =   10, GUARD           ,  Page Count =   825,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x00000000004C7000 --- 0x00000000007FFFFF
+[do_update_global_data update_global_data.hxx:118] 
+Global Data:
+	Enclave size     = 0x0000000000800000
+	Heap Offset      = 0x0000000000333000
+	Heap Size        = 0x0000000000100000
+	Reserved Mem Offset      = 0x0000000000000000
+	Reserved Mem Size        = 0x0000000000000000
+	Thread Policy    = 0x0000000000000001
+	Layout Table:
+	Entry Id( 1) =    1, HEAP_MIN        ,  Page Count =     1,  Attributes = 0x01,  Flags = 0x0000000000000203,  RVA = 0x0000000000333000 --- 0x0000000000334000
+	Entry Id( 2) =    2, HEAP_INIT       ,  Page Count =   255,  Attributes = 0x19,  Flags = 0x0000000000000203,  RVA = 0x0000000000334000 --- 0x0000000000433000
+	Entry Id( 3) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000433000 --- 0x0000000000443000
+	Entry Id( 4) =    7, STACK_MAX       ,  Page Count =    62,  Attributes = 0x5B,  Flags = 0x0000000000000203,  RVA = 0x0000000000443000 --- 0x0000000000481000
+	Entry Id( 5) =    8, STACK_MIN       ,  Page Count =     2,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x0000000000481000 --- 0x0000000000483000
+	Entry Id( 6) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000483000 --- 0x0000000000493000
+	Entry Id( 7) =    4, TCS             ,  Page Count =     1,  Attributes = 0x03,  Flags = 0x0000000000000100,  RVA = 0x0000000000493000 --- 0x0000000000494000
+	Entry Id( 8) =    6, SSA             ,  Page Count =     2,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x0000000000494000 --- 0x0000000000496000
+	Entry Id( 9) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000496000 --- 0x00000000004A6000
+	Entry Id(10) =    5, TD              ,  Page Count =     1,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x00000000004A6000 --- 0x00000000004A7000
+	Entry Id(11) =   23, USER_REGION     ,  Page Count =    32,  Attributes = 0x08,  Flags = 0x0000000000000203,  RVA = 0x00000000004A7000 --- 0x00000000004C7000
+	Entry Id(12) =   10, GUARD           ,  Page Count =   825,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x00000000004C7000 --- 0x0000000000800000
+[load_enclave /data1/cjh/enclave-quickstart/psw/urts/loader.cpp:1066] load_enclave: this=0x5be107971200 mapped_file_base=0x7fef04800000 metadata=0x7ffe885aa8f0 metadata_delta=0xf83daa8f0 lc=(nil) debug=0
+[validate_metadata /data1/cjh/enclave-quickstart/psw/urts/loader.cpp:991] validate_metadata: this=0x5be107971200 mapped_file_base=0x7fef04800000 metadata=0x7ffe885aa8f0 metadata_delta=0xf83daa8f0
+[build_secs /data1/cjh/enclave-quickstart/psw/urts/loader.cpp:689] [urts] build_secs: enclave start=(nil), size=0x800000 (8192 KB)
+[cjh] build_muse_pages range map: rva=0x3d000, size=0x41000
+Skip MUSE range allocation in sign tool mode.
+[build_image /data1/cjh/enclave-quickstart/psw/urts/loader.cpp:834] 
+	Metadata Version = 0x0000000300000003
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    1, HEAP_MIN        , Page Count =     1, Attributes = 0x01, Flags = 0x0000000000000203, RVA = 0x0000000000333000 -> RVA = 0x0000000000333000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    2, HEAP_INIT       , Page Count =   255, Attributes = 0x19, Flags = 0x0000000000000203, RVA = 0x0000000000334000 -> RVA = 0x0000000000334000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000433000 -> RVA = 0x0000000000433000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    7, STACK_MAX       , Page Count =    62, Attributes = 0x5B, Flags = 0x0000000000000203, RVA = 0x0000000000443000 -> RVA = 0x0000000000443000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    8, STACK_MIN       , Page Count =     2, Attributes = 0x03, Flags = 0x0000000000000203, RVA = 0x0000000000481000 -> RVA = 0x0000000000481000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000483000 -> RVA = 0x0000000000483000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    4, TCS             , Page Count =     1, Attributes = 0x03, Flags = 0x0000000000000100, RVA = 0x0000000000493000 -> RVA = 0x0000000000493000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    6, SSA             , Page Count =     2, Attributes = 0x03, Flags = 0x0000000000000203, RVA = 0x0000000000494000 -> RVA = 0x0000000000494000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000496000 -> RVA = 0x0000000000496000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    5, TD              , Page Count =     1, Attributes = 0x03, Flags = 0x0000000000000203, RVA = 0x00000000004A6000 -> RVA = 0x00000000004A6000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   23, USER_REGION     , Page Count =    32, Attributes = 0x08, Flags = 0x0000000000000203, RVA = 0x00000000004A7000 -> RVA = 0x00000000004A7000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =   825, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000004C7000 -> RVA = 0x00000000004C7000
+m_enclave_hash: m_enclave_hash[0,1,2,3] = ad4c1c3f.
+m_enclave_hash[4,5,6,7] = 4599283b.
+m_enclave_hash[8,9,10,11] = 16ca05b8.
+m_enclave_hash[12,13,14,15] = 11c52a21.
+m_enclave_hash[16,17,18,19] = bcaef70e.
+m_enclave_hash[20,21,22,23] = a93ce4ef.
+m_enclave_hash[24,25,26,27] = 51fe6267.
+m_enclave_hash[28,29,30,31] = 93396cd4.
+[measure_enclave sign_tool.cpp:769] 
+The required memory is 4415488B.
+The required memory is 0x436000, 4312 KB.
+generate_compatible_metadata: Only requires SGX2 metadata
+Succeed.
+<EnclaveConfiguration>
+    <ProdID>0</ProdID>
+    <ISVSVN>0</ISVSVN>
+    <StackMaxSize>0x40000</StackMaxSize>
+    <HeapMaxSize>0x100000</HeapMaxSize>
+    <TCSNum>1</TCSNum>
+    <TCSPolicy>1</TCSPolicy>
+    <!-- Recommend changing 'DisableDebug' to 1 to make the enclave undebuggable for enclave release -->
+    <DisableDebug>0</DisableDebug>
+    <MiscSelect>1</MiscSelect>
+    <MiscMask>0xFFFFFFFF</MiscMask>
+</EnclaveConfiguration>
+SIGN =>  enclave.signed.so
+The project has been built in debug hardware mode.
+make[1]: Leaving directory '/data1/cjh/gaze_artifact/sgx/SampleCode/SampleEnclaveData'

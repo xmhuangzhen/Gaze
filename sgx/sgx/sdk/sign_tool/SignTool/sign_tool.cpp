@@ -1,0 +1,1998 @@
+/*
+ * Copyright (C) 2011-2021 Intel Corporation. All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ *
+ *   * Redistributions of source code must retain the above copyright
+ *     notice, this list of conditions and the following disclaimer.
+ *   * Redistributions in binary form must reproduce the above copyright
+ *     notice, this list of conditions and the following disclaimer in
+ *     the documentation and/or other materials provided with the
+ *     distribution.
+ *   * Neither the name of Intel Corporation nor the names of its
+ *     contributors may be used to endorse or promote products derived
+ *     from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+ * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+ * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+ * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+ * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+ * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
+ */
+
+
+// SignTool.cpp : Defines the entry point for the console application.
+//
+
+/**
+* File:
+*     sign_tool.cpp
+*Description:
+*     Defines the entry point for the application.
+*
+*/
+
+#include "arch.h"
+#include "elf64parser.h"
+#include "sgx_sections.h"
+#include "metadata.h"
+#include "manage_metadata.h"
+#include "openssl/evp.h"
+#include "parse_key_file.h"
+#include "enclave_creator_sign.h"
+#include "section.h"
+#include "sgx_report.h"
+#include "util.h"
+#include "util_st.h"
+
+#include "se_trace.h"
+#include "sgx_error.h"
+#include "se_version.h"
+
+#include "se_map.h"
+#include "loader.h"
+#include "parserfactory.h"
+#include "elf_helper.h"
+#include "crypto_wrapper.h"
+#include "sgx_tcrypto.h"
+
+#include <cstdint>
+#include <sys/types.h>
+#include <unistd.h>
+#include <libgen.h>
+#include <limits.h>
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <assert.h>
+
+#include <string>
+#include <memory>
+#include <sstream>
+#include <iomanip>
+#include <vector>
+#include <algorithm>
+
+#define REL_ERROR_BIT         0x1
+#define INIT_SEC_ERROR_BIT    0x2
+#define RESIGN_BIT            0x4
+
+#define IGNORE_REL_ERROR(x)        (((x) & REL_ERROR_BIT) != 0)
+#define IGNORE_INIT_SEC_ERROR(x)   (((x) & INIT_SEC_ERROR_BIT) != 0)
+#define ENABLE_RESIGN(x)           (((x) & RESIGN_BIT) != 0)
+
+typedef enum _file_path_t
+{
+    DLL = 0,
+    XML = 1,
+    KEY,
+    OUTPUT,
+    SIG,
+    UNSIGNED,
+    DUMPFILE,
+    CSSFILE,
+    HASH_SHIFT,
+    FILE_PATH_COUNT
+} file_path_t;
+
+static const uint32_t DEFAULT_GENHASH_PAGE_SHIFT = 12;
+static const uint32_t MIN_GENHASH_PAGE_SHIFT = 12;
+static const uint32_t MAX_GENHASH_PAGE_SHIFT = 31;
+
+
+static int load_enclave(BinParser *parser, metadata_t *metadata)
+{
+    std::unique_ptr<CLoader> ploader(new CLoader(const_cast<uint8_t *>(parser->get_start_addr()), *parser));
+    int ret = ploader->load_enclave_ex(NULL, 0, metadata, NULL,  0, NULL);
+    delete parser;
+    return ret;
+}
+
+
+#define THE_INVALID_HANDLE (-1)
+
+static int open_file(const char* dllpath)
+{
+    return open(dllpath, O_RDONLY);  
+}
+
+static void close_handle(int fd)
+{
+    close(fd);
+}
+
+
+static bool get_enclave_info(BinParser *parser, bin_fmt_t *bf, uint64_t * meta_offset, bool is_dump_mode = false, bool resign_flag = false)
+{
+    uint64_t meta_rva = parser->get_metadata_offset();
+    const uint8_t *base_addr = parser->get_start_addr();
+    metadata_t *metadata = GET_PTR(metadata_t, base_addr, meta_rva);
+
+    if(metadata->magic_num == METADATA_MAGIC && is_dump_mode == false && resign_flag == false)
+    {
+        se_trace(SE_TRACE_ERROR, ENCLAVE_ALREADY_SIGNED_ERROR);
+        return false;
+    }
+
+    *bf = parser->get_bin_format();
+    *meta_offset = meta_rva;
+    return true;
+}
+
+
+/**
+ 
+
+*/
+
+/**
+ * @brief Hash one enclave page and append its `<page_va, hash, sec_info_flags>` record.
+ *
+ * This function computes SHA-256 over one page (`SE_PAGE_SIZE`) and packs the result into
+ * a `muse_page_hash_t` record. When the staging buffer is full, buffered records are flushed
+ * to `file_name` at `muse_buf_offset`, then buffering continues.
+ *
+ * @param page_data       Pointer to one full page of source data.
+ * @param page_va         RVA/VA metadata stored alongside the page hash.
+ * @param digest_len      In/out digest length for `sgx_EVP_Digest` (expected SHA-256 size).
+ * @param page_hash_out   Output serialized hash record for this page.
+ * @return SGX_SUCCESS on success; otherwise the error from hashing/writing steps.
+ */
+sgx_status_t hash_muse_page(
+    const uint8_t *page_data, uint64_t page_va, uint64_t sec_info_flags, unsigned int * digest_len,
+    muse_page_hash_t *page_hash_out, uint32_t hash_unit_size
+    )
+{
+    sgx_status_t status = SGX_SUCCESS;
+    uint8_t hash[32]; // SHA256 size
+    if (page_hash_out == NULL)
+    {
+        return SGX_ERROR_INVALID_PARAMETER;
+    }
+    
+    // Calculate SHA256 hash of the page data
+    status = sgx_EVP_Digest(EVP_sha256(), page_data, hash_unit_size, hash, digest_len);
+    if (status != SGX_SUCCESS) {
+        return status;
+    }
+
+    // <page_va, hash, sec_info_flags> -> muse_hash + offset
+    page_hash_out->page_va = page_va;
+    memcpy_s(page_hash_out->hash, sizeof(page_hash_out->hash), hash, sizeof(hash));
+    page_hash_out->sec_info_flags = sec_info_flags;
+    // print page_hash
+    se_trace(SE_TRACE_DEBUG, "Musepage Hashed VA: 0x%llx, Hash: ", page_hash_out->page_va);
+    for(unsigned int j = 0; j < *digest_len; j++) {
+        se_trace(SE_TRACE_DEBUG, "%02x", page_hash_out->hash[j]);
+    }
+    return SGX_SUCCESS;
+}
+
+void test_data_written_to_file(const char* file_name, uint64_t file_offset)
+{
+    se_file_handle_t fh = open_file(file_name);
+    se_trace_internal(SE_TRACE_DEBUG, "test_data_written_to_file: file_name=%s, offset=0x%llx\n", file_name, file_offset);
+    if (fh == THE_INVALID_HANDLE)
+    {
+        se_trace(SE_TRACE_ERROR, OPEN_FILE_ERROR, file_name);
+        return;
+    }
+    off_t file_size = 0;
+    std::unique_ptr<map_handle_t, void (*)(map_handle_t*)> mh(map_file(fh, &file_size), unmap_file);
+    if (!mh)
+    {
+        close_handle(fh);
+        return;
+    }
+    // read hash_section and print it
+    const uint8_t* base_addr = mh->base_addr;
+    const sgx_hash_section_t* hash_sec = GET_PTR(const sgx_hash_section_t, base_addr, file_offset);
+    se_trace(SE_TRACE_DEBUG, "Number of hashed pages written: %llu\n", hash_sec->num_entries);
+    se_trace(SE_TRACE_DEBUG, "4K bitmap base idx=%llu, pages=%llu, bytes=%llu\n",
+             hash_sec->bitmap_base_page_idx, hash_sec->bitmap_num_pages, hash_sec->bitmap_size);
+
+    const muse_page_hash_t* page_hash_ptr = sgx_hash_section_entries_const(hash_sec);
+    const muse_page_seg_t* seg_ptr = sgx_hash_section_segs_const(hash_sec);
+    se_trace(SE_TRACE_DEBUG, "Total segs: %llu\n", hash_sec->num_segs);
+    for (uint64_t i = 0; i < hash_sec->num_entries; i++) {
+        se_trace(SE_TRACE_DEBUG, "Hashed Page VA: 0x%llx, Flags=0x%llx, seg_idx=%u, seg_count=%u, Hash: ",
+                 page_hash_ptr[i].page_va, page_hash_ptr[i].sec_info_flags,
+                 page_hash_ptr[i].seg_idx, page_hash_ptr[i].seg_count);
+        for (unsigned int j = 0; j < SGX_HASH_SIZE; j++) {
+            se_trace(SE_TRACE_DEBUG, "%02x", page_hash_ptr[i].hash[j]);
+        }
+        se_trace(SE_TRACE_DEBUG, "\n");
+        for (uint32_t k = 0; k < page_hash_ptr[i].seg_count; ++k) {
+            const muse_page_seg_t& seg = seg_ptr[page_hash_ptr[i].seg_idx + k];
+            se_trace(SE_TRACE_DEBUG, "    seg[%u]: va=0x%llx size=0x%llx flags=0x%llx\n",
+                     k, seg.page_va, seg.size, seg.sec_info_flags);
+        }
+    }
+    close_handle(fh);
+}
+
+
+
+/**
+ * @brief Hash non-core enclave pages and write results into .sgx_hash section.
+ *
+ * Parse the input enclave image, iterate section pages, skip core interval pages,
+ * hash each eligible page, and write hash records plus entry count to output file.
+ *
+ * @param dllpath      Input enclave image path.
+ * @param output_file  Output file path to store hash records.
+ * @return true on success; false on parse/hash/write failure.
+*/
+
+static bool hash_muse_sections(const char *dllpath, const char* output_file, uint32_t page_shift)
+{
+    assert(dllpath);
+    if (page_shift < MIN_GENHASH_PAGE_SHIFT || page_shift > MAX_GENHASH_PAGE_SHIFT)
+    {
+        se_trace(SE_TRACE_ERROR, "Invalid page_shift %u, expected [%u, %u]\n",
+                 page_shift, MIN_GENHASH_PAGE_SHIFT, MAX_GENHASH_PAGE_SHIFT);
+        return false;
+    }
+
+    const uint64_t hash_unit_size_u64 = 1ULL << page_shift;
+    const uint32_t hash_unit_size = (uint32_t)hash_unit_size_u64;
+    const uint64_t hash_unit_mask = ~(hash_unit_size - 1);
+    off_t file_size = 0;
+
+    se_file_handle_t fh = open_file(dllpath);
+    if (fh == THE_INVALID_HANDLE)
+    {
+        se_trace(SE_TRACE_ERROR, OPEN_FILE_ERROR, dllpath);
+        return false;
+    }
+
+    // Probably we can use `decltype' if all major supported compilers support that.
+    std::unique_ptr<map_handle_t, void (*)(map_handle_t*)> mh(map_file(fh, &file_size), unmap_file);
+    if (!mh)
+    {
+        close_handle(fh);
+        return false;
+    }
+
+    // Parse enclave
+    std::unique_ptr<BinParser> parser(binparser::get_parser(mh->base_addr, (size_t)file_size));
+    assert(parser != NULL);
+
+    sgx_status_t status = parser->run_parser();
+    if (status != SGX_SUCCESS)
+    {
+        se_trace(SE_TRACE_ERROR, INVALID_ENCLAVE_ERROR);
+        close_handle(fh);
+        return false;
+    }
+
+    // (elfparser.h get_sections without core and calculate hash of them)
+
+    std::vector<Section *> sections = parser->get_sections();
+
+    // Sort sections by rva so aligned hash-unit pages are enumerated in ascending order.
+    std::sort(sections.begin(), sections.end(),
+              [](const Section* a, const Section* b) {
+                  return a->get_rva() < b->get_rva();
+              });
+
+    // get hash_section
+    const Section* hash_section = parser->get_hash_section();
+
+    if(hash_section == NULL) {
+        se_trace(SE_TRACE_ERROR, "No .sgx_hash section found\n");
+        close_handle(fh);
+        return true;
+    }
+
+    std::vector<muse_page_hash_t> hashed_pages;
+    std::vector<muse_page_seg_t> all_segs;
+    hashed_pages.reserve(sections.size() * 2);
+    all_segs.reserve(sections.size() * 2);
+
+    // Scratch buffer used to assemble one hash unit from (possibly) multiple sections.
+    std::vector<uint8_t> page_buf((size_t)hash_unit_size_u64, 0);
+    unsigned int digest_len = SGX_HASH_SIZE;
+    bool any_hashed = false;
+    uint64_t max_hashed_page_start = 0; // track across sections to dedup reverse-order pages
+
+    for (size_t i = 0; i < sections.size(); ++i) {
+        Section* sec = sections[i];
+        const uint64_t sec_page_start = sec->get_rva() & hash_unit_mask;
+        const uint64_t sec_page_end = (sec->get_rva() + sec->virtual_size() + hash_unit_size_u64 - 1) & hash_unit_mask;
+
+        se_trace(SE_TRACE_DEBUG, "Hashing page at rva 0x%llx\n", sec_page_start);
+
+        for (uint64_t page_start = sec_page_start; page_start < sec_page_end;
+             page_start += hash_unit_size_u64) {
+            // Pages inside each section are monotonically ascending; across sections
+            // (sorted by rva) a later section's first aligned page can revisit an
+            // already-hashed one, so dedup against the running max.
+            if (any_hashed && page_start <= max_hashed_page_start) {
+                continue;
+            }
+            max_hashed_page_start = page_start;
+            any_hashed = true;
+
+            /*
+             * A verification unit can start before the first MUSE page when
+             * k > 12 (for example, a 64 KiB unit containing a section that
+             * starts at RVA 0x35000).  Test every 4 KiB page in the unit
+             * instead of requiring the unit's first address to be in MUSE.
+             */
+            bool overlaps_muse = false;
+            const uint64_t hardware_page_size =
+                1ULL << SGX_HASH_PAGE_SHIFT_MIN;
+            for (uint64_t muse_page = page_start;
+                 muse_page < page_start + hash_unit_size_u64;
+                 muse_page += hardware_page_size) {
+                if (parser->is_in_muse_interval(muse_page)) {
+                    overlaps_muse = true;
+                    break;
+                }
+            }
+            if (!overlaps_muse) {
+                continue;
+            }
+
+            // Assemble this hash unit from every section that overlaps it and
+            // append each overlapping (va, size, flags) to the centralized segs list.
+            std::fill(page_buf.begin(), page_buf.end(), 0);
+            muse_page_hash_t page_hash = {};
+            page_hash.page_va = page_start;
+            const uint32_t seg_start_idx = (uint32_t)all_segs.size();
+            uint32_t seg_count = 0;
+            bool has_coverage = false;
+
+            for (size_t j = 0; j < sections.size(); ++j) {
+                const Section* s = sections[j];
+                const uint64_t s_rva = s->get_rva();
+                const uint64_t s_end = s_rva + s->virtual_size();
+                if (s_rva >= page_start + hash_unit_size_u64) {
+                    // sections are sorted by rva; no later section can overlap either.
+                    break;
+                }
+                if (s_end <= page_start) {
+                    continue;
+                }
+
+                const uint64_t ov_s = (s_rva > page_start) ? s_rva : page_start;
+                const uint64_t ov_e = (s_end < page_start + hash_unit_size_u64)
+                                         ? s_end : (page_start + hash_unit_size_u64);
+                const uint64_t seg_len = ov_e - ov_s;
+                memcpy(page_buf.data() + (ov_s - page_start),
+                       reinterpret_cast<const uint8_t*>(s->raw_data()) + (ov_s - s_rva),
+                       (size_t)seg_len);
+                has_coverage = true;
+
+                muse_page_seg_t seg = {};
+                seg.page_va = ov_s;
+                seg.size = seg_len;
+                seg.sec_info_flags = s->get_si_flags();
+                all_segs.push_back(seg);
+                seg_count++;
+            }
+
+            if (!has_coverage) {
+                continue;
+            }
+            
+            /*
+                hash the aligned page content using enclave_protected_key (unforgable)
+                written to hash_sections <va, hash>
+            */
+            page_hash.seg_idx = seg_start_idx;
+            page_hash.seg_count = seg_count;
+            page_hash.sec_info_flags = all_segs[seg_start_idx].sec_info_flags;
+            sgx_status_t hash_status = hash_muse_page(
+                page_buf.data(), page_start, page_hash.sec_info_flags,
+                &digest_len, &page_hash, hash_unit_size);
+            if (hash_status != SGX_SUCCESS) {
+                se_trace(SE_TRACE_ERROR, "Failed to hash page at rva 0x%llx\n", page_start);
+                close_handle(fh);
+                return false;
+            }
+            hashed_pages.push_back(page_hash);
+        }
+        se_trace(SE_TRACE_DEBUG, "Finished hashing section at rva 0x%llx, size 0x%llx\n", sec->get_rva(), sec->virtual_size());
+    }
+    // hashed_pages are already in ascending page_va order by construction; no sort needed.
+
+    sgx_hash_section_t hash_header = {};
+    hash_header.format_version = SGX_HASH_FORMAT_VERSION;
+    hash_header.page_shift = page_shift;
+    hash_header.num_entries = (uint64_t)hashed_pages.size();
+    hash_header.num_segs = (uint64_t)all_segs.size();
+    std::vector<uint8_t> page_bitmap;
+    if (!hashed_pages.empty()) {
+        const uint64_t min_page_idx_4k = hashed_pages.front().page_va >> SGX_HASH_PAGE_SHIFT_MIN;
+        const uint64_t max_page_idx_4k = hashed_pages.back().page_va >> SGX_HASH_PAGE_SHIFT_MIN;
+        hash_header.bitmap_base_page_idx = min_page_idx_4k;
+        hash_header.bitmap_num_pages = max_page_idx_4k - min_page_idx_4k + 1;
+        hash_header.bitmap_size = (hash_header.bitmap_num_pages + 7U) >> 3U;
+        page_bitmap.assign((size_t)hash_header.bitmap_size, 0);
+        for (const muse_page_hash_t& page_hash : hashed_pages) {
+            const uint64_t bit_idx = (page_hash.page_va >> SGX_HASH_PAGE_SHIFT_MIN) - hash_header.bitmap_base_page_idx;
+            page_bitmap[(size_t)(bit_idx >> 3U)] |= (uint8_t)(1U << (bit_idx & 7U));
+        }
+    }
+
+    const uint64_t entries_bytes = hash_header.num_entries * (uint64_t)sizeof(muse_page_hash_t);
+    const uint64_t segs_bytes    = hash_header.num_segs    * (uint64_t)sizeof(muse_page_seg_t);
+    const uint64_t total_bytes   = (uint64_t)sizeof(sgx_hash_section_t) + entries_bytes + segs_bytes + hash_header.bitmap_size;
+    if (total_bytes > SGX_HASH_SEC_SIZE) {
+        se_trace(SE_TRACE_ERROR, ".sgx_hash overflow: need 0x%llx bytes, section size 0x%x\n",
+                 total_bytes, SGX_HASH_SEC_SIZE);
+        close_handle(fh);
+        return false;
+    }
+
+    const uint64_t hash_rva = (uint64_t)hash_section->get_rva();
+    const uint64_t hash_offset = (uint64_t)(hash_section->raw_data() - mh->base_addr);
+    se_trace(SE_TRACE_DEBUG, ".sgx_hash rva=0x%llx, file_offset=0x%llx\n", hash_rva, hash_offset);
+    if (write_data_to_file(output_file, std::ios::binary|std::ios::out|std::ios::in,
+                           reinterpret_cast<uint8_t*>(&hash_header), sizeof(hash_header), (long)hash_offset) == false) {
+        close_handle(fh);
+        return false;
+    }
+    if (!hashed_pages.empty()) {
+        if (write_data_to_file(output_file, std::ios::binary|std::ios::out|std::ios::in,
+                               reinterpret_cast<uint8_t*>(hashed_pages.data()),
+                               (size_t)entries_bytes,
+                               (long)(hash_offset + sizeof(sgx_hash_section_t))) == false) {
+            close_handle(fh);
+            return false;
+        }
+    }
+    if (!all_segs.empty()) {
+        if (write_data_to_file(output_file, std::ios::binary|std::ios::out|std::ios::in,
+                               reinterpret_cast<uint8_t*>(all_segs.data()),
+                               (size_t)segs_bytes,
+                               (long)(hash_offset + sizeof(sgx_hash_section_t) + entries_bytes)) == false) {
+            close_handle(fh);
+            return false;
+        }
+    }
+    if (!page_bitmap.empty()) {
+        if (write_data_to_file(output_file, std::ios::binary|std::ios::out|std::ios::in, page_bitmap.data(),
+                               page_bitmap.size(),
+                               (long)(hash_offset + sizeof(sgx_hash_section_t) + entries_bytes + segs_bytes)) == false) {
+            close_handle(fh);
+            return false;
+        }
+    }
+    // // test file is written
+    test_data_written_to_file(output_file, hash_offset);
+    close_handle(fh);
+    return true;
+}
+
+// measure_enclave():
+//    1. Get the enclave hash by loading enclave
+//    2. Get the enclave info - metadata offset and enclave file format
+static bool measure_enclave(uint8_t *hash, const char *dllpath, const char *fipspath, const xml_parameter_t *parameter, uint32_t option_flag_bits, metadata_t *metadata, uint64_t *meta_offset, uint8_t *meta_versions)
+{
+    assert(hash && dllpath && metadata && meta_offset && meta_versions);
+    bool res = false;
+    off_t file_size = 0;
+    uint64_t quota = 0;
+    bin_fmt_t bin_fmt = BF_UNKNOWN;
+    bool ossl_fips_on = (parameter[ENABLEOSSLFIPS].value == 1);
+
+    if (ossl_fips_on && (fipspath == NULL))
+    {
+        se_trace(SE_TRACE_ERROR, "OSSL FIPS mode enabled, but path for fips module is missing\n");
+        return false;
+    }
+
+    if (ossl_fips_on)
+    {
+        bool ok = append_file_with_padding(dllpath, fipspath);
+        if (!ok)
+        {
+            se_trace(SE_TRACE_ERROR, APPEND_FILE_ERROR, fipspath, dllpath);
+            return false;
+        }
+    }
+
+    se_file_handle_t fh = open_file(dllpath);
+    if (fh == THE_INVALID_HANDLE)
+    {
+        se_trace(SE_TRACE_ERROR, OPEN_FILE_ERROR, dllpath);
+        return false;
+    }
+
+    // Probably we can use `decltype' if all major supported compilers support that.
+    std::unique_ptr<map_handle_t, void (*)(map_handle_t*)> mh(map_file(fh, &file_size), unmap_file);
+    if (!mh)
+    {
+        close_handle(fh);
+        return false;
+    }
+    // Parse enclave
+    std::unique_ptr<BinParser> parser(binparser::get_parser(mh->base_addr, (size_t)file_size));
+    assert(parser != NULL);
+
+    sgx_status_t status = parser->run_parser();
+    if (status != SGX_SUCCESS)
+    {
+        
+        se_trace(SE_TRACE_ERROR, "Line 220 INVALID_ENCLAVE_ERROR");
+        close_handle(fh);
+        return false;
+    }
+    if(parser->has_init_section() && IGNORE_INIT_SEC_ERROR(option_flag_bits) == false)
+    {
+        se_trace(SE_TRACE_ERROR, INIT_SEC_ERROR);
+        close_handle(fh);
+        return false;
+    }
+
+    std::unique_ptr<SharedObjectParser> extra_parser;
+    se_file_handle_t fips_fh = THE_INVALID_HANDLE;
+    if (ossl_fips_on)
+    {
+        off_t fips_file_size = 0;
+        fips_fh = open_file(fipspath);
+        if (fips_fh == THE_INVALID_HANDLE)
+        {
+            se_trace(SE_TRACE_ERROR, OPEN_FILE_ERROR, fipspath);
+            close_handle(fh);
+            return false;
+        }
+
+        std::unique_ptr<map_handle_t, void (*)(map_handle_t*)> fips_mh(map_file(fips_fh, &fips_file_size), unmap_file);
+        if (!fips_mh)
+        {
+            close_handle(fips_fh);
+            close_handle(fh);
+            return false;
+        }
+
+        extra_parser = std::make_unique<SharedObjectParser>(fips_mh->base_addr, (size_t)fips_file_size);
+        sgx_status_t ret = extra_parser->run_parser();
+        if (ret != SGX_SUCCESS)
+        {
+            se_trace(SE_TRACE_ERROR, "Line 256 INVALID_ENCLAVE_ERROR");
+            close_handle(fips_fh);
+            close_handle(fh);
+            return false;
+        }
+        std::vector<Section*> dso_sections = extra_parser->get_sections();
+
+        for(unsigned int i = 0; i < dso_sections.size() ; i++)
+        {
+            se_trace(SE_TRACE_DEBUG, "segment %d, rva 0x%llx\n", i, dso_sections[i]->get_rva());
+        }
+    }
+
+    // generate metadata
+    CMetadata meta(metadata, parser.get(), extra_parser.get());
+    if(meta.build_metadata(parameter) == false)
+    {
+        close_handle(fh);
+        if (ossl_fips_on)
+        {
+            close_handle(fips_fh);
+        }
+        return false;
+    }
+
+    // get the versions of metadata we need to output
+    *meta_versions = meta.get_meta_versions();
+
+    // Collect enclave info
+    if(get_enclave_info(parser.get(), &bin_fmt, meta_offset, false, ENABLE_RESIGN(option_flag_bits)) == false)
+    {
+        close_handle(fh);
+        if (ossl_fips_on)
+        {
+            close_handle(fips_fh);
+        }
+        return false;
+    }
+    bool no_rel = false;
+    if (bin_fmt == BF_ELF64)
+    {
+        no_rel = ElfHelper<64>::dump_textrels(parser.get());
+    }
+    else
+    {
+        no_rel = ElfHelper<32>::dump_textrels(parser.get());
+    }
+    if(no_rel == false && (IGNORE_REL_ERROR(option_flag_bits) == false))
+    {
+        close_handle(fh);
+        if (ossl_fips_on)
+        {
+            close_handle(fips_fh);
+        }
+        se_trace(SE_TRACE_ERROR, TEXT_REL_ERROR);
+        return false;
+    }
+
+    // Load enclave to get enclave hash
+    int ret = load_enclave(parser.release(), metadata);
+    close_handle(fh);
+    if (ossl_fips_on)
+    {
+        close_handle(fips_fh);
+    }
+
+    switch(ret)
+    {
+    case SGX_ERROR_INVALID_METADATA:
+        se_trace(SE_TRACE_ERROR, OUT_OF_EPC_ERROR);
+        res = false;
+        break;
+    case SGX_ERROR_INVALID_VERSION:
+        se_trace(SE_TRACE_ERROR, META_VERSION_ERROR);
+        res = false;
+        break;
+    case SGX_ERROR_INVALID_ENCLAVE:
+        se_trace(SE_TRACE_ERROR, "Line 333 INVALID_ENCLAVE_ERROR");
+        res = false;
+        break;
+    case SGX_SUCCESS:
+        ret = static_cast<EnclaveCreatorST*>(get_enclave_creator())->get_enclave_info(hash, SGX_HASH_SIZE, &quota);
+        if(ret != SGX_SUCCESS)
+        {
+            res = false;
+            break;
+        }
+        SE_TRACE_DEBUG("\n");
+        se_trace(SE_TRACE_ERROR, REQUIRED_ENCLAVE_SIZE, quota);
+        se_trace(SE_TRACE_ERROR, "The required memory is 0x%llx, %llu KB.\n", quota, quota/1024);
+        res = true;
+        break;
+    default:
+        res = false;
+        break;
+    }
+
+    return res;
+}
+
+//fill_enclave_css()
+//       fill the enclave_css_t structure with enclave_hash
+//       If the 'rsa' is not null, fill the key part
+//       If the path[UNSIGNED] != NULL, update the header.date(CATSIG mode)
+static bool fill_enclave_css(const EVP_PKEY *pkey, const char **path, 
+                             const uint8_t *enclave_hash, enclave_css_t *css)
+{
+    assert(enclave_hash != NULL && path != NULL && css != NULL);
+
+    //if pkey is not NULL, fill the public key part
+    if(pkey)
+    {
+        BIGNUM *e = NULL, *n = NULL;
+        rsa_get_bn((EVP_PKEY*)pkey, &n, &e, NULL);
+        //RSA_get0_key(rsa, &n, &e, NULL);
+        int exponent_size = BN_num_bytes(e);
+        int modulus_size = BN_num_bytes(n);
+
+        if(modulus_size > SE_KEY_SIZE)
+        {
+            rsa_free_bn(n, e, NULL);
+            return false;
+        }
+        unsigned char *modulus = (unsigned char *)malloc(SE_KEY_SIZE);
+        if(modulus == NULL)
+        {rsa_free_bn(n, e, NULL);
+            return false;
+        }
+        memset(modulus, 0, SE_KEY_SIZE);
+
+        exponent_size = (uint32_t)(ROUND_TO(exponent_size, sizeof(uint32_t)) / sizeof(uint32_t));
+        modulus_size = (uint32_t)(ROUND_TO(modulus_size, sizeof(uint32_t)) / sizeof(uint32_t));
+        if(exponent_size != 0x1 || modulus_size != 0x60)
+        {
+            rsa_free_bn(n, e, NULL);
+            free(modulus);
+            return false;
+        }
+        if(BN_bn2bin(n, modulus) != SE_KEY_SIZE)
+        {
+            rsa_free_bn(n, e, NULL);
+            free(modulus);
+            return false;
+        }
+        if(BN_bn2bin(e, (unsigned char *)&css->key.exponent) != 1)
+        {
+            rsa_free_bn(n, e, NULL);
+            free(modulus);
+            return false;
+        }
+        rsa_free_bn(n, e, NULL);
+        for(unsigned int i = 0; i < SE_KEY_SIZE; i++)
+        {
+            css->key.modulus[i] = modulus[SE_KEY_SIZE -i - 1];
+        }
+        free(modulus);
+        assert(css->key.exponent[0] == 0x03);
+    }
+
+    // fill the enclave hash
+    memcpy_s(&css->body.enclave_hash, sizeof(css->body.enclave_hash), enclave_hash, SGX_HASH_SIZE);
+
+    if(path[UNSIGNED] != NULL)
+    {
+        // In catsig mode, update the header.date as the time when the unsigned file is generated.
+        enclave_css_t enclave_css;
+        memset(&enclave_css, 0, sizeof(enclave_css));
+        size_t fsize = get_file_size(path[UNSIGNED]);
+        if(fsize != sizeof(enclave_css.header) + sizeof(enclave_css.body))
+        {
+            se_trace(SE_TRACE_ERROR, UNSIGNED_FILE_ERROR, path[UNSIGNED]);
+            return false;
+        }
+        uint8_t *buf = new uint8_t[fsize];
+        memset(buf, 0, fsize);
+        if(read_file_to_buf(path[UNSIGNED], buf, fsize) == false)
+        {
+            se_trace(SE_TRACE_ERROR, READ_FILE_ERROR, path[UNSIGNED]);
+            delete [] buf;
+            return false;
+        }
+        memcpy_s(&enclave_css.header, sizeof(enclave_css.header), buf, sizeof(enclave_css.header));
+        memcpy_s(&enclave_css.body, sizeof(enclave_css.body), buf + sizeof(enclave_css.header), fsize - sizeof(enclave_css.header));
+        delete [] buf;
+        css->header.date = enclave_css.header.date;
+        // Verify the header and body read from the unsigned file to make sure it's  the same as that generated from xml file
+        if(memcmp(&enclave_css.header, &css->header, sizeof(enclave_css.header)) || memcmp(&enclave_css.body, &css->body, sizeof(enclave_css.body)))
+        {
+            se_trace(SE_TRACE_ERROR, UNSIGNED_FILE_XML_MISMATCH);
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool calc_RSAq1q2(int length_s, const uint8_t *data_s, int length_m, const uint8_t *data_m, 
+    uint8_t *data_q1, uint8_t *data_q2)
+{
+    assert(data_s && data_m && data_q1 && data_q2);
+    bool ret = false;
+    BIGNUM *ptemp1=NULL, *ptemp2=NULL, *pQ1=NULL, *pQ2=NULL, *pM=NULL, *pS = NULL;
+    unsigned char *q1 = NULL, *q2= NULL;
+    BN_CTX *ctx = NULL;
+
+    do{
+        if((ptemp1 = BN_new()) == NULL)
+            break;
+        if((ptemp2 = BN_new()) == NULL)
+            break;
+        if((pQ1 = BN_new()) == NULL)
+            break;
+        if((pQ2 = BN_new()) == NULL)
+            break;
+        if((pM = BN_new()) == NULL)
+            break;
+        if((pS = BN_new()) == NULL)
+            break;
+
+        if(BN_bin2bn((const unsigned char *)data_m, length_m, pM) == NULL)
+            break;
+        if(BN_bin2bn((const unsigned char *)data_s, length_s, pS) == NULL)
+            break;
+        if((ctx = BN_CTX_new()) == NULL)
+            break;
+
+        //q1 = floor(signature*signature/modulus)
+        //q2 = floor((signature*signature.signature - q1*signature*Modulus)/Modulus)
+        if(BN_mul(ptemp1, pS, pS, ctx) != 1) 
+            break; 
+        if(BN_div(pQ1, ptemp2, ptemp1, pM, ctx) !=1)
+            break;
+        if(BN_mul(ptemp1, pS, ptemp2, ctx) !=1)
+            break;
+        if(BN_div(pQ2, ptemp2, ptemp1, pM, ctx) !=1)
+            break;
+
+        int q1_len = BN_num_bytes(pQ1);
+        int q2_len = BN_num_bytes(pQ2);
+        if((q1 = (unsigned char *)malloc(q1_len)) == NULL)
+            break;
+        if((q2 = (unsigned char *)malloc(q2_len)) == NULL)
+            break;
+        if(q1_len != BN_bn2bin(pQ1, (unsigned char *)q1))
+            break;
+        if(q2_len != BN_bn2bin(pQ2, (unsigned char *)q2))
+            break;
+        int size_q1 = (q1_len < SE_KEY_SIZE) ? q1_len : SE_KEY_SIZE;
+        int size_q2 = (q2_len < SE_KEY_SIZE) ? q2_len : SE_KEY_SIZE;
+        for(int i = 0; i < size_q1; i++)
+        {
+            data_q1[i] = q1[size_q1 - i -1];
+        }
+        for(int i = 0; i < size_q2; i++)
+        {
+            data_q2[i] = q2[size_q2 - i -1];
+        }
+        ret = true;
+    }while(0);
+
+    if(q1)
+        free(q1);
+    if(q2)
+        free(q2);
+    if(ptemp1)
+        BN_clear_free(ptemp1);
+    if(ptemp2)
+        BN_clear_free(ptemp2);
+    if(pQ1)
+        BN_clear_free(pQ1);
+    if(pQ2)
+        BN_clear_free(pQ2);
+    if(pS)
+        BN_clear_free(pS);
+    if(pM)
+        BN_clear_free(pM);
+    if(ctx)
+        BN_CTX_free(ctx);
+    return ret;
+}
+
+static bool create_fips_signature(metadata_t *metadata)
+{
+    assert(metadata != NULL);
+
+    extend_entry_fips_sig_t *sig = (extend_entry_fips_sig_t *)get_extend_entry_by_ID(metadata, EXTEND_ENTRY_ID_FIPS_SIG);
+    if(NULL == sig) // FIPS signature is not needed
+    {
+        return true;
+    }
+
+    // create key
+    const uint32_t e = 65537;
+    void *pkey = create_rsa_key_pair(SE_KEY_SIZE, e);
+    if(pkey == NULL)
+    {
+        return false;
+    }
+    // sign enclave css data
+    uint8_t signature[SIGNATURE_SIZE];
+    memset(signature, 0, SIGNATURE_SIZE);
+
+    if(false == create_rsa3072_signature(pkey, (const uint8_t *)&metadata->enclave_css, sizeof(metadata->enclave_css), signature, SIGNATURE_SIZE))
+    {
+        free_rsa_key(pkey);
+        return false;
+    }
+    memcpy_s(sig->signature, sizeof(sig->signature), signature, SIGNATURE_SIZE);
+
+    // fill in public key
+    if(false == get_rsa_pub_key(pkey, sig->modulus, sig->exponent))
+    {
+        free_rsa_key(pkey);
+        return false;
+    }
+    free_rsa_key(pkey);
+    return true;
+}
+
+static bool create_css_signature(const EVP_PKEY *pkey, const char *sigpath, enclave_css_t *enclave_css)
+{
+    assert(enclave_css != NULL);
+    assert(!(pkey == NULL && sigpath == NULL) && !(pkey != NULL && sigpath != NULL));
+
+    uint8_t signature[SIGNATURE_SIZE];    // keep the signature in big endian
+    memset(signature, 0, SIGNATURE_SIZE);
+    //**********get the signature*********//
+    if(sigpath != NULL)//CATSIG mode
+    {
+        if(get_file_size(sigpath) != SIGNATURE_SIZE)
+        {
+            se_trace(SE_TRACE_ERROR, SIG_FILE_ERROR, sigpath);
+            return false;
+        }
+        if(read_file_to_buf(sigpath, signature, SIGNATURE_SIZE) == false)
+        {
+            se_trace(SE_TRACE_ERROR, READ_FILE_ERROR, sigpath);
+            return false;
+        }
+    }
+    else  //SIGN mode
+    {
+        size_t buffer_size = sizeof(enclave_css->header) + sizeof(enclave_css->body);
+        uint8_t * temp_buffer = (uint8_t *)malloc(buffer_size * sizeof(char));
+        if(NULL == temp_buffer)
+        {
+            se_trace(SE_TRACE_ERROR, NO_MEMORY_ERROR);
+            return false;
+        }
+        memcpy_s(temp_buffer, buffer_size, &enclave_css->header, sizeof(enclave_css->header));
+        memcpy_s(temp_buffer + sizeof(enclave_css->header), buffer_size - sizeof(enclave_css->header),
+            &enclave_css->body, sizeof(enclave_css->body));
+
+        if(false == create_rsa3072_signature((void *)pkey, temp_buffer, (uint32_t)buffer_size, signature, SIGNATURE_SIZE))
+        {
+            free(temp_buffer);
+            return false;
+        }
+        free(temp_buffer);
+    }
+
+    for(int i = 0; i<SIGNATURE_SIZE; i++)
+    {
+        (enclave_css->key.signature)[i] = signature[SIGNATURE_SIZE-1-i];
+    }
+
+    //************************calculate q1 and q2*********************//
+    uint8_t modulus[SE_KEY_SIZE];
+    for(int i = 0; i<SE_KEY_SIZE; i++)
+    {
+        modulus[i] = enclave_css->key.modulus[SE_KEY_SIZE-1-i];
+    }
+    bool res = calc_RSAq1q2(sizeof(enclave_css->key.signature),
+        (const uint8_t *)signature,
+        sizeof(enclave_css->key.modulus),
+        (const uint8_t *)modulus,
+        (uint8_t *)enclave_css->buffer.q1,
+        (uint8_t *)enclave_css->buffer.q2);
+    return res;
+}
+
+static bool verify_css_signature(const EVP_PKEY *pkey, const enclave_css_t *enclave_css)
+{
+    assert(pkey != NULL && enclave_css != NULL);
+    size_t buffer_size = sizeof(enclave_css->header) + sizeof(enclave_css->body);
+    uint8_t *temp_buffer = (uint8_t *)malloc(buffer_size * sizeof(char));
+    if(NULL == temp_buffer)
+    {
+        se_trace(SE_TRACE_ERROR, NO_MEMORY_ERROR);
+        return false;
+    }
+    memcpy_s(temp_buffer, buffer_size, &enclave_css->header, sizeof(enclave_css->header));
+    memcpy_s(temp_buffer + sizeof(enclave_css->header), buffer_size-sizeof(enclave_css->header),
+        &enclave_css->body, sizeof(enclave_css->body));
+
+    uint8_t signature[SIGNATURE_SIZE];
+    for(int i=0; i<SIGNATURE_SIZE; i++)
+    {
+        signature[i] = enclave_css->key.signature[SIGNATURE_SIZE-1-i];
+    }
+
+    if(false == verify_rsa3072_signature((void *)pkey, (const uint8_t *)temp_buffer, (uint32_t) buffer_size, signature, SIGNATURE_SIZE))
+    {
+        free(temp_buffer);
+        return false;
+    }
+
+    free(temp_buffer);
+    return true;
+}
+
+static bool gen_enclave_signing_file(const enclave_css_t *enclave_css, const char *outpath)
+{
+    assert(enclave_css != NULL);
+    size_t size = sizeof(enclave_css->header) + sizeof(enclave_css->body);
+    uint8_t *buffer = (uint8_t *)malloc(size);
+    if(buffer == NULL)
+    {
+        se_trace(SE_TRACE_ERROR, NO_MEMORY_ERROR);
+        return false;
+    }
+    memcpy_s(buffer, sizeof(enclave_css->header), &enclave_css->header, sizeof(enclave_css->header));
+    memcpy_s(buffer + sizeof(enclave_css->header), sizeof(enclave_css->body), &enclave_css->body, sizeof(enclave_css->body));
+
+    if(write_data_to_file(outpath, std::ios::out|std::ios::binary, buffer, size) == false)
+    {
+        free(buffer);
+        return false;
+    }
+    free(buffer);
+    return true;
+}
+
+static bool cmdline_parse(unsigned int argc, char *argv[], int *mode, const char **path, uint32_t *option_flag_bits)
+{
+    assert(mode!=NULL && path != NULL);
+    if(argc<2)
+    {
+        se_trace(SE_TRACE_ERROR, LACK_PARA_ERROR);
+        return false;
+    }
+    if(argc == 2 && !STRCMP(argv[1], "-help"))
+    {
+         se_trace(SE_TRACE_ERROR, USAGE_STRING);
+         *mode = -1;
+         return true;
+    }
+    if(argc == 2 && !STRCMP(argv[1], "-version"))
+    {
+        se_trace(SE_TRACE_ERROR, VERSION_STRING, STRFILEVER, COPYRIGHT);
+        *mode = -1;
+        return true;
+    }
+    enum { PAR_REQUIRED, PAR_OPTIONAL, PAR_INVALID };
+    typedef struct _param_struct_{
+        const char *name;          //options
+        char *value;               //keep the path
+        int flag;                  //indicate this parameter is required(0), optional(1) or invalid(2)
+    }param_struct_t;               //keep the parameter pairs
+
+    param_struct_t params_sign[] = {
+        {"-enclave", NULL, PAR_REQUIRED},
+        {"-config", NULL, PAR_OPTIONAL},
+        {"-key", NULL, PAR_REQUIRED},
+        {"-out", NULL, PAR_REQUIRED},
+        {"-sig", NULL, PAR_INVALID},
+        {"-unsigned", NULL, PAR_INVALID},
+        {"-dumpfile", NULL, PAR_OPTIONAL},
+        {"-cssfile", NULL, PAR_OPTIONAL},
+        {"-k", NULL, PAR_INVALID}};
+    param_struct_t params_gendata[] = {
+        {"-enclave", NULL, PAR_REQUIRED},
+        {"-config", NULL, PAR_OPTIONAL},
+        {"-key", NULL, PAR_INVALID},
+        {"-out", NULL, PAR_REQUIRED},
+        {"-sig", NULL, PAR_INVALID},
+        {"-unsigned", NULL, PAR_INVALID},
+        {"-dumpfile", NULL, PAR_INVALID},
+        {"-cssfile", NULL, PAR_INVALID},
+        {"-k", NULL, PAR_INVALID}};
+    param_struct_t params_catsig[] = {
+        {"-enclave", NULL, PAR_REQUIRED},
+        {"-config", NULL, PAR_OPTIONAL},
+        {"-key", NULL, PAR_REQUIRED},
+        {"-out", NULL, PAR_REQUIRED},
+        {"-sig", NULL, PAR_REQUIRED},
+        {"-unsigned", NULL, PAR_REQUIRED},
+        {"-dumpfile", NULL, PAR_OPTIONAL},
+        {"-cssfile", NULL, PAR_OPTIONAL},
+        {"-k", NULL, PAR_INVALID}};
+    param_struct_t params_dump[] = {
+        {"-enclave", NULL, PAR_REQUIRED},
+        {"-config", NULL, PAR_INVALID},
+        {"-key", NULL, PAR_INVALID},
+        {"-out", NULL, PAR_INVALID},
+        {"-sig", NULL, PAR_INVALID},
+        {"-unsigned", NULL, PAR_INVALID},
+        {"-dumpfile", NULL, PAR_REQUIRED},
+        {"-cssfile", NULL, PAR_OPTIONAL},
+        {"-k", NULL, PAR_INVALID}};
+    param_struct_t params_genhash[] = {
+        {"-enclave", NULL, PAR_REQUIRED},
+        {"-config", NULL, PAR_OPTIONAL},
+        {"-key", NULL, PAR_INVALID},
+        {"-out", NULL, PAR_REQUIRED},
+        {"-sig", NULL, PAR_INVALID},
+        {"-unsigned", NULL, PAR_INVALID},
+        {"-dumpfile", NULL, PAR_INVALID},
+        {"-cssfile", NULL, PAR_INVALID},
+        {"-k", NULL, PAR_OPTIONAL}};
+
+    const char *mode_m[] ={"sign", "gendata","catsig", "dump", "genhash"};
+    param_struct_t *params[] = {params_sign, params_gendata, params_catsig, params_dump, params_genhash};
+    unsigned int tempidx=0;
+    for(; tempidx<sizeof(mode_m)/sizeof(mode_m[0]); tempidx++)
+    {
+        if(!STRCMP(mode_m[tempidx], argv[1]))//match
+        {
+            break;
+        }
+    }
+    unsigned int tempmode = tempidx;
+    if(tempmode>=sizeof(mode_m)/sizeof(mode_m[0]))
+    {
+        se_trace(SE_TRACE_ERROR, UNREC_CMD_ERROR, argv[1]);
+        return false;
+    }
+    uint32_t pf_bits = 0;
+
+    // The struct used to record the options which don't need a path
+    typedef struct _para_flag_map_t
+    {
+        const char* para_str;
+        int flag_bit;
+
+    } para_flag_map_t;
+    para_flag_map_t pfm[] =
+    {
+        {"-ignore-rel-error", REL_ERROR_BIT},
+        {"-ignore-init-sec-error", INIT_SEC_ERROR_BIT},
+        {"-resign", RESIGN_BIT},
+    };
+    unsigned int params_count = (unsigned)(sizeof(params_sign)/sizeof(params_sign[0]));
+
+    for(unsigned int i=2; i<argc; i++)
+    {
+        unsigned int idx = 0;
+        for(; idx < sizeof(pfm)/sizeof(pfm[0]); idx++)
+        {
+            if(!STRCMP(argv[i], pfm[idx].para_str))
+            {
+                if((pf_bits & pfm[idx].flag_bit) != 0)
+                {
+                    se_trace(SE_TRACE_ERROR, REPEAT_OPTION_ERROR, argv[i]);
+                    return false;
+                }
+                pf_bits |= pfm[idx].flag_bit;
+                break;
+            }
+        }
+        if(idx != sizeof(pfm)/sizeof(pfm[0]))
+        {
+            continue;
+        }
+
+        unsigned int j=0;
+        for(; j<params_count; j++)
+        {
+            if(STRCMP(argv[i], params[tempmode][j].name)==0) //match
+            {
+                if((i<argc-1)&&(STRNCMP(argv[i+1],"-", 1)))  // assuming pathname doesn't contain "-"
+                {
+                    if(params[tempmode][j].value != NULL)
+                    {
+                        se_trace(SE_TRACE_ERROR, REPEAT_OPTION_ERROR, params[tempmode][j].name);
+                        return false;
+                    }
+                    params[tempmode][j].value = argv[i+1];
+                    i++;
+                    break;
+                }
+                else     //didn't match: 1) no path parameter behind option parameter 2) parameters format error.
+                {
+                    se_trace(SE_TRACE_ERROR, INVALID_FILE_NAME_ERROR, params[tempmode][j].name);
+                    return false;
+                }
+            }
+        }
+        if(j == params_count)
+        {
+            se_trace(SE_TRACE_ERROR, UNREC_OPTION_ERROR, argv[i]);
+            return false;
+        }
+    }
+    for(unsigned int i = 0; i < params_count; i++)
+    {
+        if(params[tempmode][i].flag == PAR_REQUIRED && params[tempmode][i].value == NULL)
+        {
+            se_trace(SE_TRACE_ERROR, LACK_REQUIRED_OPTION_ERROR, params[tempmode][i].name, mode_m[tempmode]);
+            return false;
+        }
+        if(params[tempmode][i].flag == PAR_INVALID && params[tempmode][i].value != NULL)
+        {
+            se_trace(SE_TRACE_ERROR, GIVE_INVALID_OPTION_ERROR, params[tempmode][i].name, mode_m[tempmode]);
+            return false;
+        }
+    }
+    if(STRCMP(mode_m[tempmode], "dump") == 0 && ENABLE_RESIGN(pf_bits))
+    {
+        // No need to set option '-resign' for dump command
+        se_trace(SE_TRACE_ERROR, GIVE_INVALID_OPTION_ERROR, "-resign", mode_m[tempmode]);
+        return false;
+    }
+    
+    for(unsigned int i = 0; i < params_count-1; i++)
+    {
+        if(params[tempmode][i].value == NULL)
+            continue;
+        for(unsigned int j=i+1; j < params_count; j++)
+        {
+            if(params[tempmode][j].value == NULL)
+                continue;
+            if(strlen(params[tempmode][i].value) == strlen(params[tempmode][j].value) &&
+                !STRNCMP(params[tempmode][i].value, params[tempmode][j].value, strlen(params[tempmode][i].value)))
+            {
+                se_trace(SE_TRACE_ERROR, DUPLICATED_FILE_NAME_ERROR, params[tempmode][i].name, params[tempmode][j].name);
+                return false;
+            }
+        }
+    }
+    // Set output parameters
+    for(unsigned int i = 0; i < params_count; i++)
+    {
+        path[i] = params[tempmode][i].value;
+    }
+    
+
+    *mode = tempmode;
+    *option_flag_bits = pf_bits;
+    return true;
+
+}
+
+//generate_output:
+//    To generate the final output file
+//    SIGN-    need to fill the enclave_css_t(key part included), sign the header and body and
+//             update the metadata in the out file
+//    GENDATA- need to fill the enclave_css_t(key part excluded), get the body and header,
+//             and then write the whole out file with body+header+hash
+//    CATSIG-  need to fill the enclave_css_t(include key), read the signature from the sigpath,
+//             and then update the metadata in the out file
+static bool generate_output(int mode, int ktype, const uint8_t *enclave_hash, const EVP_PKEY *pkey, metadata_t *metadata,
+                            const char **path)
+{
+    assert(enclave_hash != NULL && metadata != NULL && path != NULL);
+
+    switch(mode)
+    {
+    case SIGN:
+        {
+            if(ktype != PRIVATE_KEY || !pkey)
+            {
+                se_trace(SE_TRACE_ERROR, LACK_PRI_KEY_ERROR);
+                return false;
+            }
+
+            if(false == fill_enclave_css(pkey, path, enclave_hash, &(metadata->enclave_css)))
+            {
+                return false;
+            }
+            if(false == create_css_signature(pkey, NULL, &(metadata->enclave_css)))
+            {
+                return false;
+            }
+
+            break;
+        }
+    case GENDATA:
+        {
+            if(false == fill_enclave_css(NULL, path, enclave_hash, &(metadata->enclave_css)))
+            {
+                return false;
+            }
+            if(false == gen_enclave_signing_file(&(metadata->enclave_css), path[OUTPUT]))
+            {
+                return false;
+            }
+            break;
+        }
+    case CATSIG:
+        {
+            if(ktype != PUBLIC_KEY || !pkey)
+            {
+                se_trace(SE_TRACE_ERROR, LACK_PUB_KEY_ERROR);
+                return false;
+            }
+
+            if(false == fill_enclave_css(pkey, path, enclave_hash, &(metadata->enclave_css)))
+            {
+                return false;
+            }
+
+            if(false == create_css_signature(NULL, path[SIG], &(metadata->enclave_css)))
+            {
+                return false;
+            }
+            break;
+        }
+    default:
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+
+
+#include "se_page_attr.h"
+
+/*
+ * Dump layout information available in the metadata
+ */
+static bool dump_metadata_layout(metadata_t * metadata)
+{
+    layout_entry_t *start = NULL;
+    layout_entry_t *end = NULL;
+    uint32_t size = 0;
+    uint16_t entry_id = 0;
+    uint16_t entry_cnt = 0;
+
+    do {
+        if (metadata->magic_num != METADATA_MAGIC || metadata->size == 0)
+            break;
+
+        size += metadata->size;
+        if (size < metadata->size) {
+            return false;
+        }
+        else {
+            SE_TRACE_DEBUG("\n");
+            se_trace(SE_TRACE_DEBUG, "\tMetadata Version = 0x%016llX\n", metadata->version);
+            start = GET_PTR(layout_entry_t, metadata, metadata->dirs[DIR_LAYOUT].offset);
+            end = GET_PTR(layout_entry_t, start, metadata->dirs[DIR_LAYOUT].size);
+            entry_cnt = 0;
+            for (layout_entry_t *layout = start; layout < end; layout++)
+            {
+                entry_id = layout->id;
+
+                if (!IS_GROUP_ID(entry_id)) {
+                    se_trace(SE_TRACE_DEBUG, "\tEntry Id(%2u) = %4u, %-16s,  ", entry_cnt++, entry_id, layout_id_str[entry_id]);
+                    se_trace(SE_TRACE_DEBUG, "Page Count = %5u,  ", layout->page_count);
+                    se_trace(SE_TRACE_DEBUG, "Attributes = 0x%02X,  ", layout->attributes);
+                    se_trace(SE_TRACE_DEBUG, "Flags = 0x%016llX,  ", layout->si_flags);
+                    se_trace(SE_TRACE_DEBUG, "RVA = 0x%016llX --- 0x%016llX\n", layout->rva, layout->rva + 4096 * layout->page_count);
+                }
+                else {
+                    layout_group_t *layout_grp = reinterpret_cast<layout_group_t*>(layout);
+                    se_trace(SE_TRACE_DEBUG, "\tEntry Id(%2u) = %4u, %-16s,  ", entry_cnt++, entry_id, layout_id_str[entry_id & ~(GROUP_FLAG)]);
+                    se_trace(SE_TRACE_DEBUG, "Entry Count = %4u,  ", layout_grp->entry_count);
+                    se_trace(SE_TRACE_DEBUG, "Load Times = %u,     ", layout_grp->load_times);
+                    se_trace(SE_TRACE_DEBUG, "LStep = 0x%016llX\n", layout_grp->load_step);
+                }
+            }
+
+        }
+        metadata = (metadata_t *)((size_t)metadata + metadata->size);
+
+    } while (size < METADATA_SIZE);
+
+    return true;
+}
+
+/*
+ * We need to add the RSRV layout back at the end.
+ */
+static bool metadata_add_layout(metadata_t *metadata, layout_t * min_layout_to_add, layout_t * init_layout_to_add, layout_t * max_layout_to_add)
+{
+    uint32_t size = 0;
+    void * start = GET_PTR(void *, metadata, metadata->dirs[DIR_LAYOUT].offset);
+    void * end = NULL;
+    layout_entry_t * layout = NULL;
+    uint16_t entry_id = 0;
+
+    if (min_layout_to_add)
+    {
+        size = metadata->size;
+        end = GET_PTR(void *, start, metadata->dirs[DIR_LAYOUT].size);
+        if (memcpy_s(end, METADATA_SIZE - size, min_layout_to_add, sizeof(layout_t))) {
+            se_trace(SE_TRACE_WARNING, "%s: Error memcpy_s failed\n", __FUNCTION__);
+            return false;
+        }
+        metadata->size += (uint32_t)sizeof(layout_t);
+        metadata->dirs[DIR_LAYOUT].size += (uint32_t)sizeof(layout_t);
+
+        layout = (layout_entry_t *)min_layout_to_add;
+        entry_id = layout->id;
+        SE_TRACE_DEBUG("\n");
+        if (!IS_GROUP_ID(entry_id)) {
+            se_trace(SE_TRACE_DEBUG, "\tEntry Id(%2u) = %4u, %-16s,  ", 0, entry_id, layout_id_str[entry_id]);
+            se_trace(SE_TRACE_DEBUG, "Page Count = %5u,  ", layout->page_count);
+            se_trace(SE_TRACE_DEBUG, "Attributes = 0x%02X,  ", layout->attributes);
+            se_trace(SE_TRACE_DEBUG, "Flags = 0x%016llX,  ", layout->si_flags);
+            se_trace(SE_TRACE_DEBUG, "RVA = 0x%016llX --- 0x%016llX\n", layout->rva, layout->rva + 4096 * layout->page_count);
+        }
+        else {
+            layout_group_t *layout_grp = reinterpret_cast<layout_group_t*>(layout);
+            se_trace(SE_TRACE_DEBUG, "\tEntry Id(%2u) = %4u, %-16s,  ", 0, entry_id, layout_id_str[entry_id & ~(GROUP_FLAG)]);
+            se_trace(SE_TRACE_DEBUG, "Entry Count = %4u,  ", layout_grp->entry_count);
+            se_trace(SE_TRACE_DEBUG, "Load Times = %u,     ", layout_grp->load_times);
+            se_trace(SE_TRACE_DEBUG, "LStep = 0x%016llX\n", layout_grp->load_step);
+        }
+
+    }
+
+    if (init_layout_to_add)
+    {
+        // Remove the PAGE_ATTR_POST_ADD attribute so that a dynamic
+        // range isn't created during enclave loading time.
+        init_layout_to_add->entry.attributes &= (uint16_t)(~PAGE_ATTR_POST_ADD);
+
+        size = metadata->size;
+        end = GET_PTR(void *, start, metadata->dirs[DIR_LAYOUT].size);
+        if (memcpy_s(end, METADATA_SIZE - size, init_layout_to_add, sizeof(layout_t))) {
+            se_trace(SE_TRACE_WARNING, "%s: Error memcpy_s failed\n", __FUNCTION__);
+            return false;
+        }
+        metadata->size += (uint32_t)sizeof(layout_t);
+        metadata->dirs[DIR_LAYOUT].size += (uint32_t)sizeof(layout_t);
+
+        layout = (layout_entry_t *)init_layout_to_add;
+        entry_id = layout->id;
+        SE_TRACE_DEBUG("\n");
+        if (!IS_GROUP_ID(entry_id)) {
+            se_trace(SE_TRACE_DEBUG, "\tEntry Id(%2u) = %4u, %-16s,  ", 0, entry_id, layout_id_str[entry_id]);
+            se_trace(SE_TRACE_DEBUG, "Page Count = %5u,  ", layout->page_count);
+            se_trace(SE_TRACE_DEBUG, "Attributes = 0x%02X,  ", layout->attributes);
+            se_trace(SE_TRACE_DEBUG, "Flags = 0x%016llX,  ", layout->si_flags);
+            se_trace(SE_TRACE_DEBUG, "RVA = 0x%016llX --- 0x%016llX\n", layout->rva, layout->rva + 4096 * layout->page_count);
+        }
+        else {
+            layout_group_t *layout_grp = reinterpret_cast<layout_group_t*>(layout);
+            se_trace(SE_TRACE_DEBUG, "\tEntry Id(%2u) = %4u, %-16s,  ", 0, entry_id, layout_id_str[entry_id & ~(GROUP_FLAG)]);
+            se_trace(SE_TRACE_DEBUG, "Entry Count = %4u,  ", layout_grp->entry_count);
+            se_trace(SE_TRACE_DEBUG, "Load Times = %u,     ", layout_grp->load_times);
+            se_trace(SE_TRACE_DEBUG, "LStep = 0x%016llX\n", layout_grp->load_step);
+        }
+    }
+
+    if (max_layout_to_add)
+    {
+        // Modify LAYOUT_ID_RSRV_MAX so that it isn't included in the
+        // MRENCLAVE. Remove the PAGE_ATTR_POST_ADD attribute so that a
+        // dynamic range isn't created during enclave loading time.
+        max_layout_to_add->entry.si_flags = SI_FLAG_NONE;
+        max_layout_to_add->entry.attributes &= (uint16_t)(~PAGE_ATTR_POST_ADD);
+
+        size = metadata->size;
+        end = GET_PTR(void *, start, metadata->dirs[DIR_LAYOUT].size);
+        if (memcpy_s(end, METADATA_SIZE - size, max_layout_to_add, sizeof(layout_t))) {
+            se_trace(SE_TRACE_WARNING, "%s: Error memcpy_s failed\n", __FUNCTION__);
+            return false;
+        }
+        metadata->size += (uint32_t)sizeof(layout_t);
+        metadata->dirs[DIR_LAYOUT].size += (uint32_t)sizeof(layout_t);
+
+        layout = (layout_entry_t *)max_layout_to_add;
+        entry_id = layout->id;
+        SE_TRACE_DEBUG("\n");
+        if (!IS_GROUP_ID(entry_id)) {
+            se_trace(SE_TRACE_DEBUG, "\tEntry Id(%2u) = %4u, %-16s,  ", 0, entry_id, layout_id_str[entry_id]);
+            se_trace(SE_TRACE_DEBUG, "Page Count = %5u,  ", layout->page_count);
+            se_trace(SE_TRACE_DEBUG, "Attributes = 0x%02X,  ", layout->attributes);
+            se_trace(SE_TRACE_DEBUG, "Flags = 0x%016llX,  ", layout->si_flags);
+            se_trace(SE_TRACE_DEBUG, "RVA = 0x%016llX --- 0x%016llX\n", layout->rva, layout->rva + 4096 * layout->page_count);
+        }
+        else {
+            layout_group_t *layout_grp = reinterpret_cast<layout_group_t*>(layout);
+            se_trace(SE_TRACE_DEBUG, "\tEntry Id(%2u) = %4u, %-16s,  ", 0, entry_id, layout_id_str[entry_id & ~(GROUP_FLAG)]);
+            se_trace(SE_TRACE_DEBUG, "Entry Count = %4u,  ", layout_grp->entry_count);
+            se_trace(SE_TRACE_DEBUG, "Load Times = %u,     ", layout_grp->load_times);
+            se_trace(SE_TRACE_DEBUG, "LStep = 0x%016llX\n", layout_grp->load_step);
+        }
+    }
+
+    return true;
+}
+
+static void metadata_cleanup(metadata_t *metadata, uint32_t size_to_reduce)
+{
+    layout_t *heap_max = NULL, *heap_init = NULL, *ut_stack_max = NULL;
+    metadata->dirs[DIR_LAYOUT].size -= size_to_reduce;
+    metadata->size -= size_to_reduce;
+
+    layout_t *start = GET_PTR(layout_t, metadata, metadata->dirs[DIR_LAYOUT].offset);
+    layout_t *end = GET_PTR(layout_t, start, metadata->dirs[DIR_LAYOUT].size);
+    for (layout_t *l = start; l < end; l++)
+    {
+        if (heap_max != NULL && heap_init != NULL && ut_stack_max != NULL)
+            break;
+
+        if ((heap_max == NULL) && (l->entry.id == LAYOUT_ID_HEAP_MAX))
+        {
+            heap_max = l;
+            continue;
+        }
+        if ((heap_init == NULL) && (l->entry.id == LAYOUT_ID_HEAP_INIT))
+        {
+            heap_init = l;
+            continue;
+        }
+        if ((ut_stack_max == NULL) && (l->entry.id == LAYOUT_ID_STACK_MAX))
+        {
+            ut_stack_max = l;
+            continue;
+        }
+    }
+
+    // if there exists LAYOUT_ID_HEAP_MAX, modify it so that it won't be included
+    // in the MRENCLAVE, also remove the PAGE_ATTR_POST_ADD attribute so that
+    // dynamic range won't be created during enclave loading time
+    if (heap_max)
+    {
+        heap_max->entry.si_flags = SI_FLAG_NONE;
+        heap_max->entry.attributes &= (uint16_t)(~PAGE_ATTR_POST_ADD);
+    }
+
+    if (heap_init)
+    {
+        heap_init->entry.attributes &= (uint16_t)(~PAGE_ATTR_POST_ADD);
+    }
+
+    if (ut_stack_max)
+    {
+        ut_stack_max->entry.attributes &= (uint16_t)(~PAGE_ATTR_POST_ADD);
+    }
+}
+
+static bool append_compatible_metadata(metadata_t *compat_metadata, metadata_t *metadata)
+{
+    metadata_t *dest_meta = metadata;
+    uint32_t size = 0;
+    do{
+        if(dest_meta->magic_num != METADATA_MAGIC || dest_meta->size == 0)
+            break;
+
+        size += dest_meta->size;
+        if(size < dest_meta->size)
+            return false;
+        dest_meta = (metadata_t *)((size_t)dest_meta + dest_meta->size);
+
+    } while(size < METADATA_SIZE);
+
+    if(size + compat_metadata->size < size ||
+            size + compat_metadata->size < compat_metadata->size ||
+            size + compat_metadata->size > METADATA_SIZE)
+        return false;
+
+    if(memcpy_s(dest_meta, METADATA_SIZE - size , compat_metadata, compat_metadata->size))
+        return false;
+    return true;
+}
+
+static bool handle_compatible_metadata(metadata_t *compat_metadata, metadata_t *metadata, bool append)
+{
+    if (append) {
+        se_trace(SE_TRACE_ERROR, "%s: Append metadata version 0x%lx\n", __FUNCTION__, compat_metadata->version);
+        return append_compatible_metadata(compat_metadata, metadata);
+    } else {
+        // overwrite
+        memset(metadata, 0, METADATA_SIZE);
+        if(memcpy_s(metadata, METADATA_SIZE, compat_metadata, compat_metadata->size))
+            return false;
+        se_trace(SE_TRACE_ERROR, "%s: Overwrite with metadata version 0x%lx\n", __FUNCTION__, metadata->version);
+        return true;
+    }
+}
+
+static bool generate_compatible_metadata(metadata_t *metadata, const xml_parameter_t *parameter, uint8_t meta_versions)
+{
+    if(meta_versions == 0)
+    {
+        se_trace(SE_TRACE_ERROR, "metadata version is invalid");
+        return false;
+    }
+
+    bool meta_sgx1_only = ((meta_versions & 3u) == 1u);
+    bool meta_sgx2_only = ((meta_versions & 3u) == 2u);
+    bool append = (meta_sgx1_only ? false : true);
+
+    if (meta_sgx2_only) {
+        se_trace(SE_TRACE_ERROR, "%s: Only requires SGX2 metadata\n", __FUNCTION__);
+        return true;
+    }
+
+    metadata_t *metadata2 = (metadata_t *)malloc(metadata->size);
+    if(!metadata2)
+    {
+        se_trace(SE_TRACE_ERROR, NO_MEMORY_ERROR);
+        return false;
+    }
+    SE_TRACE_DEBUG("\n");
+
+    if (memcpy_s(metadata2, metadata->size, metadata, metadata->size)) {
+        se_trace(SE_TRACE_ERROR, "%s: Error memcpy_s failed\n", __FUNCTION__);
+        free(metadata2);
+        return false;
+    }
+
+    // append 1_9 metadata
+    if(parameter[ELRANGESIZE].value != 0)
+    {
+        metadata2->version = META_DATA_MAKE_VERSION(SGX_1_ELRANGE_MAJOR_VERSION,SGX_1_9_MINOR_VERSION);
+    }
+    else
+    {
+        metadata2->version = META_DATA_MAKE_VERSION(SGX_1_9_MAJOR_VERSION,SGX_1_9_MINOR_VERSION);
+    }
+    layout_t *start = GET_PTR(layout_t, metadata2, metadata2->dirs[DIR_LAYOUT].offset);
+    layout_t *end = GET_PTR(layout_t, start, metadata2->dirs[DIR_LAYOUT].size);
+    layout_t tmp_layout;
+    layout_t *ut_start = NULL, *ut_end = NULL, *after_ut = NULL;
+    layout_t *min_rsrv_entry = NULL;
+    layout_t *init_rsrv_entry = NULL;
+    layout_t *max_rsrv_entry = NULL;
+    uint32_t size_to_reduce = 0;
+    bool ret = false;
+
+    // locate utility thread start and end entries
+    for (layout_t *l = start; l < end; l++)
+    {
+        if (ut_start != NULL && ut_end != NULL)
+            break;
+
+        if ((ut_start == NULL) && (l->entry.id == LAYOUT_ID_GUARD))
+        {
+            ut_start = l;
+            continue;
+        }
+        if ((ut_end == NULL) && (l->entry.id == LAYOUT_ID_TD))
+        {
+            ut_end = l;
+            continue;
+        }
+    }
+
+    assert((ut_start != NULL) && (ut_end != NULL) && ((size_t)ut_end > (size_t)ut_start));
+
+    /* Store location of RSRV layouts */
+    for (layout_t *l = start; l < end; l++)
+    {
+        if (l->entry.id == LAYOUT_ID_RSRV_MIN)
+        {
+            min_rsrv_entry = l;
+            continue;
+        }
+        else if (l->entry.id == LAYOUT_ID_RSRV_INIT)
+        {
+            init_rsrv_entry = l;
+            continue;
+        }
+        else if (l->entry.id == LAYOUT_ID_RSRV_MAX)
+        {
+            max_rsrv_entry = l;
+            continue;
+        }
+    }
+
+    // entry/group layout if they all exist:
+    // utility thread | minpool thread | minpool group | eremove thread | eremove group | dyn thread | dyn group
+
+    // there is only an utility thread and no RSVR layout in layout table
+    if (&ut_end[1] == end)
+    {
+        se_trace(SE_TRACE_DEBUG, "%s: Utility thread TD is the last layout\n", __FUNCTION__);
+        metadata_cleanup(metadata2, 0);
+        ret = handle_compatible_metadata(metadata2, metadata, append);
+        free(metadata2);
+        return ret;
+    }
+    // only an utility thread + RSVR layouts
+    else if(&ut_end[1] == min_rsrv_entry)
+    {
+        se_trace(SE_TRACE_DEBUG, "%s: Utility thread TD + RSVR layout\n", __FUNCTION__);
+        metadata_cleanup(metadata2, 0);
+        // Cleanup dynamic range for RSRV
+        if (init_rsrv_entry)
+        {
+            init_rsrv_entry->entry.attributes &= (uint16_t)(~PAGE_ATTR_POST_ADD);
+        }
+        if (max_rsrv_entry)
+        {
+            max_rsrv_entry->entry.si_flags = SI_FLAG_NONE;
+            max_rsrv_entry->entry.attributes &= (uint16_t)(~PAGE_ATTR_POST_ADD);
+        }
+        ret = handle_compatible_metadata(metadata2, metadata, append);
+        free(metadata2);
+        return ret;
+    }
+
+    // build a group layout to represent all the possible minpool/eremoved layouts
+    after_ut = &ut_end[1];
+    uint16_t num_of_entries = (uint16_t)(after_ut - ut_start);
+
+    memset(&tmp_layout, 0, sizeof(tmp_layout));
+    tmp_layout.group.id = LAYOUT_ID_THREAD_GROUP;
+    tmp_layout.group.entry_count = num_of_entries;
+    tmp_layout.group.load_times = (uint32_t)parameter[TCSNUM].value - 1;
+    for (uint32_t i = 0; i < tmp_layout.group.entry_count; i++)
+    {
+        tmp_layout.group.load_step += (((uint64_t)ut_start[i].entry.page_count) << SE_PAGE_SHIFT);
+    }
+
+    memcpy_s(after_ut, sizeof(layout_t), &tmp_layout, sizeof(layout_t));
+    size_to_reduce = (uint32_t)((size_t)end - (size_t)(&after_ut[1]));
+    metadata_cleanup(metadata2, size_to_reduce);
+    /* Append RSRV layout information */
+    if (NULL != min_rsrv_entry)
+    {
+        ret = metadata_add_layout(metadata2, min_rsrv_entry, init_rsrv_entry, max_rsrv_entry);
+        if (false == ret)
+            goto end;
+    }
+    ret = handle_compatible_metadata(metadata2, metadata, append);
+    if (false == ret)
+        goto end;
+    ret = dump_metadata_layout(metadata);
+end:
+    free(metadata2);
+    return ret;
+}
+
+static bool dump_enclave_metadata(const char *enclave_path, const char *dumpfile_path, const char *cssfile)
+{
+    assert(enclave_path != NULL && dumpfile_path != NULL);
+
+    uint64_t meta_offset = 0;
+    bin_fmt_t bin_fmt = BF_UNKNOWN;
+    off_t file_size = 0;
+
+    se_file_handle_t fh = open_file(enclave_path);
+    if (fh == THE_INVALID_HANDLE)
+    {
+        se_trace(SE_TRACE_ERROR, OPEN_FILE_ERROR, enclave_path);
+        return false;
+    }
+
+    std::unique_ptr<map_handle_t, void (*)(map_handle_t*)> mh(map_file(fh, &file_size), unmap_file);
+    if (!mh)
+    {
+        close_handle(fh);
+        return false;
+    }
+    // Parse enclave
+    std::unique_ptr<BinParser> parser(binparser::get_parser(mh->base_addr, (size_t)file_size));
+    assert(parser != NULL);
+
+    sgx_status_t status = parser->run_parser();
+    if (status != SGX_SUCCESS)
+    {
+        se_trace(SE_TRACE_ERROR, "Line 1435 INVALID_ENCLAVE_ERROR");
+        close_handle(fh);
+        return false;
+
+    }
+    // Collect enclave info
+    if(get_enclave_info(parser.get(), &bin_fmt, &meta_offset, true) == false)
+    {
+        close_handle(fh);
+        return false;
+    }
+
+    const metadata_t *metadata = GET_PTR(metadata_t, mh->base_addr, meta_offset); 
+    if(print_metadata(dumpfile_path, metadata) == false)
+    {
+        close_handle(fh);
+        return false;
+    }
+    if(cssfile != NULL)
+    {
+        if (write_data_to_file(cssfile, std::ios::binary | std::ios::out,
+            (uint8_t *)&(metadata->enclave_css), sizeof(enclave_css_t)) == false)
+        {
+            close_handle(fh);
+            return false;
+        }
+    }
+
+    close_handle(fh);
+    return true;
+}
+int main(int argc, char* argv[])
+{
+    xml_parameter_t parameter[] = {/* name,                 max_value          min_value,      default value,       flag */
+                                   {"ProdID",               0xFFFF,                0,              0,                   0},
+                                   {"ISVSVN",               0xFFFF,                0,              0,                   0},
+                                   {"ReleaseType",          1,                     0,              0,                   0},
+                                   {"IntelSigned",          1,                     0,              0,                   0},
+                                   {"ProvisionKey",         1,                     0,              0,                   0},
+                                   {"LaunchKey",            1,                     0,              0,                   0},
+                                   {"DisableDebug",         1,                     0,              0,                   0},
+                                   {"HW",                   0x10,                  0,              0,                   0},
+                                   {"TCSNum",               0xFFFFFFFF,            TCS_NUM_MIN,    TCS_NUM_MIN,         0},
+                                   {"TCSMaxNum",            0xFFFFFFFF,            TCS_NUM_MIN,    TCS_NUM_MIN,         0},
+                                   {"TCSMinPool",           0xFFFFFFFF,            0,              TCS_NUM_MIN,         0},
+                                   {"TCSPolicy",            TCS_POLICY_UNBIND,     TCS_POLICY_BIND,TCS_POLICY_UNBIND,   0},
+                                   {"StackMaxSize",         ENCLAVE_MAX_SIZE_64/2, STACK_SIZE_MIN, STACK_SIZE_MAX,      0},
+                                   {"StackMinSize",         ENCLAVE_MAX_SIZE_64/2, STACK_SIZE_MIN, STACK_SIZE_MIN,      0},
+                                   {"HeapMaxSize",          ENCLAVE_MAX_SIZE_64/2, 0,              HEAP_SIZE_MAX,       0},
+                                   {"HeapMinSize",          ENCLAVE_MAX_SIZE_64/2, 0,              HEAP_SIZE_MIN,       0},
+                                   {"HeapInitSize",         ENCLAVE_MAX_SIZE_64/2, 0,              HEAP_SIZE_MIN,       0},
+                                   {"ReservedMemMaxSize",   ENCLAVE_MAX_SIZE_64/2, 0,              RSRV_SIZE_MAX,       0},
+                                   {"ReservedMemMinSize",   ENCLAVE_MAX_SIZE_64/2, 0,              RSRV_SIZE_MIN,       0},
+                                   {"ReservedMemInitSize",  ENCLAVE_MAX_SIZE_64/2, 0,              RSRV_SIZE_MIN,       0},
+                                   {"ReservedMemExecutable",1,                     0,              0,                   0},
+                                   {"MiscSelect",           0x00FFFFFFFF,          0,              DEFAULT_MISC_SELECT, 0},
+                                   {"MiscMask",             0x00FFFFFFFF,          0,              DEFAULT_MISC_MASK,   0},
+                                   {"EnableKSS",            1,                     0,              0,                   0},
+                                   {"ISVFAMILYID_H",        ISVFAMILYID_MAX,       0,              0,                   0},
+                                   {"ISVFAMILYID_L",        ISVFAMILYID_MAX ,      0,              0,                   0},
+                                   {"ISVEXTPRODID_H",       ISVEXTPRODID_MAX,      0,              0,                   0},
+                                   {"ISVEXTPRODID_L",       ISVEXTPRODID_MAX,      0,              0,                   0},
+                                   {"EnclaveImageAddress",  0xFFFFFFFFFFFFFFFF,    0x1000,         0,                   0},
+                                   {"ELRangeStartAddress",  0xFFFFFFFFFFFFFFFF,    0,              0,                   0},
+                                   {"ELRangeSize",          0xFFFFFFFFFFFFFFFF,    0x1000,         0,                   0},
+                                   {"PKRU",                 FEATURE_LOADER_SELECTS,                     FEATURE_MUST_BE_DISABLED,              FEATURE_MUST_BE_DISABLED,                   0},
+                                   {"AMX",                  FEATURE_LOADER_SELECTS,                     FEATURE_MUST_BE_DISABLED,              FEATURE_MUST_BE_DISABLED,                   0},
+                                   {"UserRegionSize",       ENCLAVE_MAX_SIZE_64/2, 0,              USER_REGION_SIZE,    0},
+                                   {"EnableAEXNotify",      1,                     0,              0,                   0},
+                                   {"EnableIPPFIPS",        1,                     0,              0,                   0},
+                                   {"EnableOSSLFIPS",       1,                     0,              0,                   0}};
+    const char *path[FILE_PATH_COUNT] = {NULL};
+    uint8_t enclave_hash[SGX_HASH_SIZE] = {0};
+    uint8_t metadata_raw[METADATA_SIZE];
+    metadata_t *metadata = (metadata_t*)metadata_raw;
+    int res = -1, mode = -1;
+    int key_type = UNIDENTIFIABLE_KEY; //indicate the type of the input key file
+    size_t parameter_count = sizeof(parameter)/sizeof(parameter[0]);
+    uint64_t meta_offset = 0;
+    uint32_t option_flag_bits = 0;
+    EVP_PKEY *pkey = NULL;
+    memset(&metadata_raw, 0, sizeof(metadata_raw));
+    uint8_t meta_versions = 0;
+
+    const char *fips_module_path = NULL;
+    char exe_path[PATH_MAX];
+    char fips_path[PATH_MAX];
+    char *exe_dir = NULL;
+    ssize_t len = 0;
+
+    OPENSSL_init_crypto(0, NULL);
+
+    //Parse command line
+    if(cmdline_parse(argc, argv, &mode, path, &option_flag_bits) == false)
+    {
+        se_trace(SE_TRACE_ERROR, USAGE_STRING);
+        goto clear_return;
+    }
+    if(mode == -1) // User only wants to get the help info or version info
+    {
+        res = 0;
+        goto clear_return;
+    }
+    else if(mode == DUMP)
+    {
+        // dump metadata info
+        if(dump_enclave_metadata(path[DLL], path[DUMPFILE], path[CSSFILE]) == false)
+        {
+            se_trace(SE_TRACE_ERROR, DUMP_METADATA_ERROR, path[DUMPFILE]);
+            goto clear_return;
+        }
+        se_trace(SE_TRACE_ERROR, SUCCESS_EXIT);
+        res = 0;
+        goto clear_return;
+    }
+
+    //Other modes
+    
+    //Parse the xml file to get the metadata
+    if(parse_metadata_file(path[XML], parameter, (int)parameter_count) == false)
+    {
+        goto clear_return;
+    }
+    //Parse the key file
+    if(parse_key_file(mode, path[KEY], &pkey, &key_type) == false && key_type != NO_KEY)
+    {
+        goto clear_return;
+    }
+
+    if(parameter[ENABLEOSSLFIPS].value)
+    {
+        memset(exe_path, 0, sizeof(exe_path));
+        memset(fips_path, 0, sizeof(fips_path));
+        len = readlink("/proc/self/exe", exe_path, PATH_MAX);
+        if(len == -1 || len >= PATH_MAX)
+        {
+            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
+            goto clear_return;
+        }
+        exe_path[len] = '\0';
+        exe_dir = dirname(exe_path);
+        if (0 > snprintf(fips_path, PATH_MAX, "%s/../../lib64/fips.so", exe_dir))
+        {
+            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
+            goto clear_return;
+        }
+        fips_module_path = fips_path;
+        se_trace(SE_TRACE_DEBUG, "OSSL FIPS module path: %s\n", fips_module_path);
+    }
+    
+    if(copy_file(path[DLL], path[OUTPUT]) == false)
+    {
+        se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
+        goto clear_return;
+    }
+
+    if(mode == GENHASH)
+    {
+        uint32_t hash_page_shift = DEFAULT_GENHASH_PAGE_SHIFT;
+        if (path[HASH_SHIFT] != NULL)
+        {
+            char *end_ptr = NULL;
+            unsigned long parsed_shift = strtoul(path[HASH_SHIFT], &end_ptr, 10);
+            if (end_ptr == path[HASH_SHIFT] || *end_ptr != '\0' ||
+                parsed_shift < MIN_GENHASH_PAGE_SHIFT || parsed_shift > MAX_GENHASH_PAGE_SHIFT)
+            {
+                se_trace(SE_TRACE_ERROR,
+                         "Invalid -k value \"%s\", expected integer in [%u, %u]\n",
+                         path[HASH_SHIFT], MIN_GENHASH_PAGE_SHIFT, MAX_GENHASH_PAGE_SHIFT);
+                goto clear_return;
+            }
+            hash_page_shift = (uint32_t)parsed_shift;
+        }
+        if(hash_muse_sections(path[DLL], path[OUTPUT], hash_page_shift) == false)
+        {
+            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
+            goto clear_return;
+        }
+        se_trace(SE_TRACE_ERROR, SUCCESS_EXIT);
+        res = 0;
+        goto clear_return;
+    }
+
+    if(measure_enclave(enclave_hash, path[OUTPUT], fips_module_path, parameter, option_flag_bits, metadata, &meta_offset, &meta_versions) == false)
+    {
+        se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
+        goto clear_return;
+    }
+    if((generate_output(mode, key_type, enclave_hash, pkey, metadata, path)) == false)
+    {
+        se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
+        goto clear_return;
+    }
+
+    //to verify
+    if(mode == SIGN || mode == CATSIG)
+    {
+        if(verify_css_signature(pkey, &(metadata->enclave_css)) == false)
+        {
+            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
+            goto clear_return;
+        }
+        if(false == create_fips_signature(metadata))
+        {
+            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
+            goto clear_return;
+        }
+        if(false == generate_compatible_metadata(metadata, parameter, meta_versions))
+        {
+            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
+            goto clear_return;
+        }
+        if(false == update_metadata(path[OUTPUT], metadata, meta_offset))
+        {
+            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
+            goto clear_return;
+        }
+    }
+
+    if(path[DUMPFILE] != NULL)
+    {
+        if(print_metadata(path[DUMPFILE], metadata) == false)
+        {
+            se_trace(SE_TRACE_ERROR, DUMP_METADATA_ERROR, path[DUMPFILE]);
+            goto clear_return;
+        }
+    }
+    if (path[CSSFILE] != NULL)
+    {
+        if (write_data_to_file(path[CSSFILE], std::ios::binary | std::ios::out,
+            (uint8_t *)&(metadata->enclave_css), sizeof(enclave_css_t)) == false)
+            goto clear_return;
+    }
+
+    se_trace(SE_TRACE_ERROR, SUCCESS_EXIT);
+    res = 0;
+
+clear_return:
+    if(pkey)
+        EVP_PKEY_free(pkey);
+    if(res == -1 && path[OUTPUT])
+        if (remove(path[OUTPUT])) {
+            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
+        }
+    if(res == -1 && path[DUMPFILE])
+        if (remove(path[DUMPFILE])) {
+            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
+        }
+    if(res == -1 && path[CSSFILE])
+        if (remove(path[CSSFILE])) {
+            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
+        }
+    return res;
+}

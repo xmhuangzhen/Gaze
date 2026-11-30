@@ -1,0 +1,17 @@
+{
+    "23.x": {
+        "protoc_version": "23.2",
+        "lts": false,
+        "date": "2023-05-25",
+        "languages": {
+            "cpp": "4.23.2",
+            "csharp": "3.23.2",
+            "java": "3.23.2",
+            "javascript": "3.23.2",
+            "objectivec": "3.23.2",
+            "php": "3.23.2",
+            "python": "4.23.2",
+            "ruby": "3.23.2"
+        }
+    }
+}

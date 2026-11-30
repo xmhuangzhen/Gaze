@@ -1,0 +1,17 @@
+<EnclaveConfiguration>
+  <ProdID>0</ProdID>
+  <ISVSVN>0</ISVSVN>
+  <StackMaxSize>0x40000</StackMaxSize>
+  <!-- Supports the 128 MiB EDMM allocation point in bench_matrix.sh. -->
+  <HeapMaxSize>0x10000000</HeapMaxSize>
+  <ReservedMemMinSize>0x1000</ReservedMemMinSize>
+  <ReservedMemInitSize>0x1000</ReservedMemInitSize>
+  <ReservedMemMaxSize>0x10000000</ReservedMemMaxSize>
+  <ReservedMemExecutable>0</ReservedMemExecutable>
+  <TCSNum>1</TCSNum>
+  <TCSPolicy>1</TCSPolicy>
+  <!-- Recommend changing 'DisableDebug' to 1 to make the enclave undebuggable for enclave release -->
+  <DisableDebug>0</DisableDebug>
+  <MiscSelect>1</MiscSelect>
+  <MiscMask>0xFFFFFFFF</MiscMask>
+</EnclaveConfiguration>

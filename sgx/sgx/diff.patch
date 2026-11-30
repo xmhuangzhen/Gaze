@@ -1,0 +1,2815 @@
+diff --git a/README.md b/README.md
+index e3fce82f..3907ac48 100644
+--- a/README.md
++++ b/README.md
+@@ -1,314 +1,35 @@
++# MAGE: Mutual Attestation for a Group of Enclaves without Trusted Third Parties
+ 
++MAGE is an extension of Intel SGX SDK ([v2.6](https://github.com/intel/linux-sgx/tree/sgx_2.6)) to support mutual attestation for a group of enclaves without trusted third parties.
+ 
+-Intel(R) Software Guard Extensions for Linux\* OS
+-================================================
++The extension includes:
++### MAGE Library ([sdk/mage](sdk/mage)):
++- Reserve a read-only data section, named `.sgx_mage`, to store auxiliary information for mutual attestation.
++- Provide APIs for deriving trusted enclaves' measurements from `.sgx_mage`.
+ 
+-# linux-sgx
++### Modified Enclave Loader ([psw/urts/loader](psw/urts/loader.cpp), [psw/urts/parser](psw/urts/parser)):
++- Change the order of loading EPC pages, so that the EPC pages in `.sgx_mage` section are loaded after all other EPC pages.
+ 
+-Introduction
+-------------
+-Intel(R) Software Guard Extensions (Intel(R) SGX) is an Intel technology for application developers seeking to protect select code and data from disclosure or modification.
+-
+-The Linux\* Intel(R) SGX software stack is comprised of the Intel(R) SGX driver, the Intel(R) SGX SDK, and the Intel(R) SGX Platform Software (PSW). The Intel(R) SGX SDK and Intel(R) SGX PSW are hosted in the [linux-sgx](https://github.com/01org/linux-sgx) project.
+-
+-The [linux-sgx-driver](https://github.com/01org/linux-sgx-driver) project hosts the out-of-tree driver for the Linux\* Intel(R) SGX software stack, which will be used until the driver upstreaming process is complete. 
+-
+-The repository provides a reference implementation of a Launch Enclave for 'Flexible Launch Control' under [psw/ae/ref_le](psw/ae/ref_le). The reference LE implemenation can be used as a basis for enforcing different launch control policy by the platform developer or owner. To build and try it by yourself, please refer to the [ref_le.md](psw/ae/ref_le/ref_le.md) for details.
+-
+-License
+--------
+-See [License.txt](License.txt) for details.
+-
+-Contributing
+--------
+-See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+-
+-Documentation
+--------------
+-- [Intel(R) SGX for Linux\* OS](https://01.org/intel-softwareguard-extensions) project home page on [01.org](https://01.org)
+-- [Intel(R) SGX Programming Reference](https://software.intel.com/sites/default/files/managed/7c/f1/332831-sdm-vol-3d.pdf)
+-
+-Build and Install the Intel(R) SGX Driver
+------------------------------------------
+-Follow the instructions in the [linux-sgx-driver](https://github.com/01org/linux-sgx-driver) project to build and install the Intel(R) SGX driver.
+-
+-Build the Intel(R) SGX SDK and Intel(R) SGX PSW Package
+--------------------------------------------------------
+-### Prerequisites:
+-- Ensure that you have one of the following required operating systems:  
+-  * Ubuntu\* 16.04 LTS Desktop 64bits
+-  * Ubuntu\* 16.04 LTS Server 64bits
+-  * Ubuntu\* 18.04 LTS Desktop 64bits
+-  * Ubuntu\* 18.04 LTS Server 64bits
+-  * Red Hat Enterprise Linux Server release 7.4 64bits
+-  * Red Hat Enterprise Linux Server release 7.6 64bits
+-  * CentOS 7.5 64bits
+-  * Fedora 27 Server 64bits
+-  * SUSE Linux Enterprise Server 12 64bits
+-
+-- Use the following command(s) to install the required tools to build the Intel(R) SGX SDK:  
+-  * On Ubuntu 16.04 
+-  ```
+-    $ sudo apt-get install build-essential ocaml automake autoconf libtool wget python libssl-dev
+-  ```
+-  * On Ubuntu 18.04:
+-  ```
+-    $ sudo apt-get install build-essential ocaml ocamlbuild automake autoconf libtool wget python libssl-dev
+-  ```
+-  * On Red Hat Enterprise Linux 7.4, Red Hat Enterprise Linux 7.6 and CentOS 7.5:
+-  ```
+-    $ sudo yum groupinstall 'Development Tools'
+-    $ sudo yum install ocaml ocaml-ocamlbuild wget python openssl-devel
+-  ```
+-  * On Fedora 27:
+-  ```
+-    $ sudo yum groupinstall 'C Development Tools and Libraries'
+-    $ sudo yum install ocaml ocaml-ocamlbuild redhat-rpm-config openssl-devel wget python
+-  ```
+-  * On SUSE Linux Enterprise Server 12:
+-  ```
+-    $ sudo zypper install --type pattern devel_basis
+-    $ sudo zypper install ocaml ocaml-ocamlbuild automake autoconf libtool wget python libopenssl-devel
+-  ```
+-- Use the following command to install additional required tools to build the Intel(R) SGX PSW:  
+-  * On Ubuntu 16.04 and Ubuntu 18.04:
+-  ```
+-    $ sudo apt-get install libssl-dev libcurl4-openssl-dev protobuf-compiler libprotobuf-dev debhelper cmake
+-  ```
+-  * On Red Hat Enterprise Linux 7.4, Red Hat Enterprise Linux 7.6, CentOS 7.5 and Fedora 27:
+-  ```
+-    $ sudo yum install openssl-devel libcurl-devel protobuf-devel cmake
+-  ```
+-  * On SUSE Linux Enterprise Server 12:
+-  ```
+-    $ sudo zypper install libopenssl-devel libcurl-devel protobuf-devel cmake
+-  ```
+-- Use the script ``download_prebuilt.sh`` inside source code package to download prebuilt binaries to prebuilt folder  
+-  You may need set an https proxy for the `wget` tool used by the script (such as ``export https_proxy=http://test-proxy:test-port``)  
+-```
+-  $ ./download_prebuilt.sh
+-```
+-
+-### Build the Intel(R) SGX SDK and Intel(R) SGX PSW
+-The following steps describe how to build the Intel(R) SGX SDK and PSW. You can build the project according to your requirements.  
+-- To build both Intel(R) SGX SDK and PSW with default configuration, enter the following command:  
+-```
+-  $ make  
+-```  
+-  You can find the tools and libraries generated in the `build/linux` directory.     
+-  **Note**: You can also go to the `sdk` folder and use the `make` command to build the Intel(R) SGX SDK component only. However, building the PSW component is dependent on the result of building the Intel(R) SGX SDK.  
+-
+-- This repository supports to build the Intel(R) SGX SDK based on either precompiled optimized IPP/string/math libraries or open sourced version of SGXSSL/string/math libraries. 
+-  The default build uses precompiled optimized libraries, which are downloaded by the script ``./download_prebuilt.sh``.
+-  You can also use the open sourced version implementation instead by entering the following command:
+-```
+-  $ make USE_OPT_LIBS=0
+-```
+-  **Note**: Building the Intel(R) SGX PSW with open sourced SGXSSL/string/math libraries is not supported. The above command builds Intel(R) SGX SDK only and the build of PSW part will be skipped.
+-
+-- To build Intel(R) SGX SDK and PSW with debug information, enter the following command:  
+-```
+-  $ make DEBUG=1
+-```
+-- To clean the files generated by previous `make` command, enter the following command:  
+-```
+-  $ make clean
+-```
++### Modified Signing Tool ([sdk/sign_tool/SignTool](sdk/sign_tool/SignTool)):
++- Extract auxiliary information from enclaves.
++- Insert auxiliary information into the `.sgx_mage` section of enclaves.
+ 
+-- The build above uses prebuilt Intel(R) Architecture Enclaves(LE/PvE/QE/PCE/PSE-OP/PSE-PR) and applet(PSDA) - the files ``psw/ae/data/prebuilt/libsgx_*.signed.so`` and ``psw/ae/data/prebuilt/PSDA.dalp``, which have been signed by Intel in advance.
+-  To build those enclaves by yourself (without a signature), first you need to build both Intel(R) SGX SDK and PSW with the default configuration. After that, you can build each Architecture Enclave by using the `make` command from the corresponding folder:
+-```
+-  $ cd psw/ae/le
+-  $ make
+-``` 
+-
+-### Build the Intel(R) SGX SDK Installer
+-To build the Intel(R) SGX SDK installer, enter the following command:
+-```
+-$ make sdk_install_pkg
+-```
+-You can find the generated Intel(R) SGX SDK installer ``sgx_linux_x64_sdk_${version}.bin`` located under `linux/installer/bin/`, where `${version}` refers to the version number.
+-
+-**Note**: The above command builds the Intel(R) SGX SDK with default configuration firstly and then generates the target SDK Installer. To build the Intel(R) SGX SDK Installer with debug information kept in the tools and libraries, enter the following command:
+-```
+-$ make sdk_install_pkg DEBUG=1
+-```
+-
+-### Build the Intel(R) SGX PSW Installer
+-To build the Intel(R) SGX PSW installer, enter the following command:
+-- On Ubuntu 16.04 and Ubuntu 18.04:
+-  ```
+-  $ make deb_pkg
+-  ```
+-  You can find the generated Intel(R) SGX PSW installer ``libsgx-urts_${version}-${revision}_amd64.deb`` and ``libsgx-enclave-common_${version}-${revision}_amd64.deb`` located under `linux/installer/deb`, where `${version}` refers to the version number and the `${revision}` refers to the revision number of the package.   
+-  **Note**: On Ubuntu 18.04, besides the Intel(R) SGX PSW installer, the above command generates another debug symbol package named ``libsgx-enclave-common-dbgsym_${version}-${revision}_amd64.ddeb`` for debug purpose. On Ubuntu 16.04, if you want to keep debug symbols in the Intel(R) SGX PSW installer, before building the Intel(R) SGX PSW, you need to export an environment variable to ensure the debug symbols not stripped:
+-   ```
+-   $ export DEB_BUILD_OPTIONS="nostrip"
+-   ```
+-  **Note**: The above command builds the Intel(R) SGX PSW with default configuration firstly and then generates the target PSW Installer. To build the Intel(R) SGX PSW Installer without optimization and with full debug information kept in the tools and libraries, enter the following command:
+-  ```
+-  $ make deb_pkg DEBUG=1
+-  ```
+-- On Red Hat Enterprise Linux 7.4, Red Hat Enterprise Linux 7.6 and CentOS 7.5:
+-- On Fedora 27:
+-- On SUSE Linux Enterprise Server 12:
+-  ```
+-  $ make psw_install_pkg
+-  ```
+-  You can find the generated Intel(R) SGX PSW installer ``sgx_linux_x64_psw_${version}.bin`` located under `linux/installer/bin/`, where `${version}` refers to the version number.
+-
+-  **Note**: The above command builds the Intel(R) SGX PSW with default configuration firstly and then generates the target PSW Installer. To build the Intel(R) SGX PSW Installer with debug information kept in the tools and libraries, enter the following command:
+-  ```
+-  $ make psw_install_pkg DEBUG=1
+-  ```
+-To build the Intel(R) SGX PSW development installer separately, enter the following command:
+-- On Ubuntu 16.04 and Ubuntu 18.04:
+-  ```
+-  $ make deb_sgx_enclave_common_dev_pkg
+-  ```
+-  You can find the generated Intel(R) SGX PSW development installer ``libsgx-enclave-common-dev_${version}-${revision}_${arch}.deb`` located under `linux/installer/deb/libsgx-enclave-common-dev`.
+-
+-Install the Intel(R) SGX SDK
+-------------------------
+-### Prerequisites
+-- Ensure that you have one of the following operating systems:  
+-  * Ubuntu\* 16.04 LTS Desktop 64bits
+-  * Ubuntu\* 16.04 LTS Server 64bits
+-  * Ubuntu\* 18.04 LTS Desktop 64bits
+-  * Ubuntu\* 18.04 LTS Server 64bits
+-  * Red Hat Enterprise Linux Server release 7.4 64bits
+-  * Red Hat Enterprise Linux Server release 7.6 64bits
+-  * CentOS 7.5 64bits
+-  * Fedora 27 Server 64bits
+-  * SUSE Linux Enterprise Server 12 64bits
+-- Use the following command to install the required tool to use Intel(R) SGX SDK:
+-  * On Ubuntu 16.04 and Ubuntu 18.04:
+-  ```  
+-    $ sudo apt-get install build-essential python
+-  ```
+-  * On Red Hat Enterprise Linux 7.4, Red Hat Enterprise Linux 7.6 and CentOS 7.5:
+-  ```
+-     $ sudo yum groupinstall 'Development Tools'
+-     $ sudo yum install python 
+-  ```
+-  * On Fedora 27:
+-  ```
+-     $ sudo yum groupinstall 'C Development Tools and Libraries'
+-  ```
+-  * On SUSE Linux Enterprise Server 12:
+-  ```
+-     $ sudo zypper install --type pattern devel_basis
+-     $ sudo zypper install python 
+-  ```
+-
+-### Install the Intel(R) SGX SDK
+-To install the Intel(R) SGX SDK, invoke the installer, as follows:
+-```
+-$ cd linux/installer/bin
+-$ ./sgx_linux_x64_sdk_${version}.bin 
+-```
+-NOTE: You need to set up the needed environment variables before compiling your code. To do so, run:  
+-```  
+-  $ source ${sgx-sdk-install-path}/environment  
+-```  
+-
+-### Test the Intel(R) SGX SDK Package with the Code Samples
+-- Compile and run each code sample in Simulation mode to make sure the package works well:    
+-```
+-  $ cd SampleCode/LocalAttestation
+-  $ make SGX_MODE=SIM
+-  $ ./app
+-```
+-   Use similar commands for other sample codes.
+-
+-### Compile and Run the Code Samples in the Hardware Mode
+-If you use an Intel SGX hardware enabled machine, you can run the code samples in Hardware mode.
+-Ensure that you install Intel(R) SGX driver and Intel(R) SGX PSW installer on the machine.  
+-See the earlier topic, *Build and Install the Intel(R) SGX Driver*, for information on how to install the Intel(R) SGX driver.  
+-See the later topic, *Install Intel(R) SGX PSW*, for information on how to install the PSW package.
+-- Compile and run each code sample in Hardware mode, Debug build, as follows:  
+-```
+-  $ cd SampleCode/LocalAttestation
+-  $ make
+-  $ ./app
+-```
+-   Use similar commands for other code samples.
+-
+-Install the Intel(R) SGX PSW
+-----------------------------
+-### Prerequisites
+-- Ensure that you have one of the following operating systems:  
+-  * Ubuntu\* 16.04 LTS Desktop 64bits
+-  * Ubuntu\* 16.04 LTS Server 64bits
+-  * Ubuntu\* 18.04 LTS Desktop 64bits
+-  * Ubuntu\* 18.04 LTS Server 64bits
+-  * Red Hat Enterprise Linux Server release 7.4 64bits
+-  * Red Hat Enterprise Linux Server release 7.6 64bits
+-  * CentOS 7.5 64bits
+-  * Fedora 27 Server 64bits
+-  * SUSE Linux Enterprise Server 12 64bits
+-- Ensure that you have a system with the following required hardware:  
+-  * 6th Generation Intel(R) Core(TM) Processor or newer
+-- Configure the system with the **Intel SGX hardware enabled** option and install Intel(R) SGX driver in advance.  
+-  See the earlier topic, *Build and Install the Intel(R) SGX Driver*, for information on how to install the Intel(R) SGX driver.
+-- Install the library using the following command:  
+-  * On Ubuntu 16.04 and Ubuntu 18.04:
+-  ```
+-    $ sudo apt-get install libssl-dev libcurl4-openssl-dev libprotobuf-dev
+-  ```
+-  * On Red Hat Enterprise Linux 7.4, Red Hat Enterprise Linux 7.6, CentOS 7.5 and Fedora 27:  
+-  ```
+-    $ sudo yum install openssl-devel libcurl-devel protobuf-devel
+-  ```
+-  * On SUSE Linux Enterprise Server 12:  
+-  ```
+-    $ sudo zypper install libopenssl-devel libcurl-devel protobuf-devel
+-  ```
++Build Instructions
++------------
++Follow the original build instructions to build the SDK [linux-sgx_2.6](https://github.com/intel/linux-sgx/tree/sgx_2.6).
+ 
+-### Install the Intel(R) SGX PSW
+-To install the Intel(R) SGX PSW, invoke the installer with root privilege: 
+-- On Ubuntu 16.04 and Ubuntu 18.04:
+-  ```
+-  $ cd linux/installer/deb
+-  $ sudo dpkg -i ./libsgx-urts_${version}-${revision}_amd64.deb ./libsgx-enclave-common_${version}-${revision}_amd64.deb
+-  ```
+-  **NOTE**: To debug with sgx-gdb on Ubuntu 16.04, you need to ensure the Intel(R) SGX PSW is built under the condition that the environment variable ``DEB_BUILD_OPTIONS="nostrip"`` is set. On Ubuntu 18.04, you need to install the debug package by entering the following command:
+-  ```
+-  $ cd linux/installer/deb
+-  $ sudo dpkg -i ./libsgx-enclave-common-dbgsym_${version}-${revision}_amd64.ddeb
+-  ```
+-- On Red Hat Enterprise Linux 7.4, Red Hat Enterprise Linux 7.6 and CentOS 7.5:
+-- On Fedora 27:
+-- On SUSE Linux Enterprise Server 12:
+-  ```
+-  $ cd linux/installer/bin
+-  $ sudo ./sgx_linux_x64_psw_${version}.bin
+-  ```
+-### ECDSA attestation
+-To enable ECDSA attestation
+-- Ensure that you have the following required hardware:
+-  * 8th Generation Intel(R) Core(TM) Processor or newer with **Flexible Launch Control** support*
+-  * Intel(R) Atom(TM) Processor with **Flexible Launch Control** support*
+-- To use ECDSA attestation, you must install Intel(R) Software Guard Extensions Driver for Data Center Attestation Primitives (Intel(R) SGX DCAP). Please follow the [Intel® SGX DCAP Installation Guide for Linux* OS](https://download.01.org/intel-sgx/latest/dcap-latest/linux/docs/Intel_SGX_DCAP_Linux_SW_Installation_Guide.pdf), section “Intel® SGX Driver”, to install the Intel(R) SGX DCAP driver.  
+-**NOTE**: If you have already installed Intel(R) SGX driver without ECDSA attestation, please uninstall the driver firstly. Otherwise the newly installed ECDSA attestation enabled Intel(R) SGX driver will be unworkable.
++Sample Code
++------------
++Sample Code for three enclaves to mutually derive measurements is provided in [SampleCode/MutualAttestation](SampleCode/MutualAttestation).
+ 
+-- Install PCK Caching Service. For how to install and configure PCK Caching
+-Service, please refer to [SGXDataCenterAttestationPrimitives](https://github.com/intel/SGXDataCenterAttestationPrimitives/tree/master/QuoteGeneration/pccs)
+-- Ensure the PCK Caching Service is setup correctly by local administrator
+-or data center administrator. Also make sure that the configure file of 
+-quote provider library (/etc/sgx_default_qcnl.conf) needs to be consistent
+-with the real environment, for example:
+-PCS_URL=https://your_pcs_server:8081/sgx/certification/v1/
++Integration with Open-Sourced SGX Application
++------------
++[OPERA-MAGE: Open Remote Attestation for Intel's Secure Enclaves (MAGE version)](https://github.com/donnod/opera-mage)
+ 
+-### Start or Stop aesmd Service
+-The Intel(R) SGX PSW installer installs an aesmd service in your machine, which is running in a special linux account `aesmd`.  
+-To stop the service: `$ sudo service aesmd stop`  
+-To start the service: `$ sudo service aesmd start`  
+-To restart the service: `$ sudo service aesmd restart`
++Artifact Evaluation
++------------
++This repo is an prototype implementation of the following paper:
+ 
+-### Configure the Proxy for aesmd Service
+-The aesmd service uses the HTTP protocol to initialize some services.  
+-If a proxy is required for the HTTP protocol, you may need to manually set up the proxy for the aesmd service.  
+-You should manually edit the file `/etc/aesmd.conf` (refer to the comments in the file) to set the proxy for the aesmd service.  
+-After you configure the proxy, you need to restart the service to enable the proxy.
++[USENIX Security’22] *MAGE: Mutual Attestation for a Group of Enclaves without Trusted Third Parties* by Guoxing Chen and Yinqian Zhang
+ 
++The code and instructions for reproducing the results presented in the paper can be found in [sec22ae](https://github.com/donnod/sec22ae).
+\ No newline at end of file
+diff --git a/SampleCode/MutualAttestation/App/App.cpp b/SampleCode/MutualAttestation/App/App.cpp
+new file mode 100644
+index 00000000..cf966a11
+--- /dev/null
++++ b/SampleCode/MutualAttestation/App/App.cpp
+@@ -0,0 +1,167 @@
++/*
++ * Copyright (C) 2011-2019 Intel Corporation. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ *
++ *   * Redistributions of source code must retain the above copyright
++ *     notice, this list of conditions and the following disclaimer.
++ *   * Redistributions in binary form must reproduce the above copyright
++ *     notice, this list of conditions and the following disclaimer in
++ *     the documentation and/or other materials provided with the
++ *     distribution.
++ *   * Neither the name of Intel Corporation nor the names of its
++ *     contributors may be used to endorse or promote products derived
++ *     from this software without specific prior written permission.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
++ * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
++ * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
++ * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
++ * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
++ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
++ * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++ *
++ */
++
++
++// App.cpp : Defines the entry point for the console application.
++#include <stdio.h>
++#include <map>
++#include "../Enclave1/Enclave1_u.h"
++#include "../Enclave2/Enclave2_u.h"
++#include "../Enclave3/Enclave3_u.h"
++#include "sgx_eid.h"
++#include "sgx_urts.h"
++#define __STDC_FORMAT_MACROS
++#include <inttypes.h>
++
++
++#define UNUSED(val) (void)(val)
++#define TCHAR   char
++#define _TCHAR  char
++#define _T(str) str
++#define scanf_s scanf
++#define _tmain  main
++
++std::map<sgx_enclave_id_t, uint32_t>g_enclave_id_map;
++
++
++sgx_enclave_id_t e1_enclave_id = 0;
++sgx_enclave_id_t e2_enclave_id = 0;
++sgx_enclave_id_t e3_enclave_id = 0;
++
++#define ENCLAVE1_PATH "libenclave1.so"
++#define ENCLAVE2_PATH "libenclave2.so"
++#define ENCLAVE3_PATH "libenclave3.so"
++
++/* OCall functions */
++void e1_ocall_print_string(const char *str)
++{
++    /* Proxy/Bridge will check the length and null-terminate 
++     * the input string to prevent buffer overflow. 
++     */
++    printf("%s", str);
++}
++
++void e2_ocall_print_string(const char *str)
++{
++    /* Proxy/Bridge will check the length and null-terminate 
++     * the input string to prevent buffer overflow. 
++     */
++    printf("%s", str);
++}
++
++void e3_ocall_print_string(const char *str)
++{
++    /* Proxy/Bridge will check the length and null-terminate 
++     * the input string to prevent buffer overflow. 
++     */
++    printf("%s", str);
++}
++
++void waitForKeyPress()
++{
++    char ch;
++    int temp;
++    printf("\n\nHit a key....\n");
++    temp = scanf_s("%c", &ch);
++    (void) temp;
++}
++
++uint32_t load_enclaves()
++{
++    uint32_t enclave_temp_no;
++    sgx_status_t ret = SGX_ERROR_UNEXPECTED;
++
++    enclave_temp_no = 0;
++
++    ret = sgx_create_enclave(ENCLAVE1_PATH, SGX_DEBUG_FLAG, NULL, NULL, &e1_enclave_id, NULL);
++    if (ret != SGX_SUCCESS) {
++                return ret;
++    }
++
++    enclave_temp_no++;
++    g_enclave_id_map.insert(std::pair<sgx_enclave_id_t, uint32_t>(e1_enclave_id, enclave_temp_no));
++
++    ret = sgx_create_enclave(ENCLAVE2_PATH, SGX_DEBUG_FLAG, NULL, NULL, &e2_enclave_id, NULL);
++    if (ret != SGX_SUCCESS) {
++                return ret;
++    }
++
++    enclave_temp_no++;
++    g_enclave_id_map.insert(std::pair<sgx_enclave_id_t, uint32_t>(e2_enclave_id, enclave_temp_no));
++
++    ret = sgx_create_enclave(ENCLAVE3_PATH, SGX_DEBUG_FLAG, NULL, NULL, &e3_enclave_id, NULL);
++    if (ret != SGX_SUCCESS) {
++                return ret;
++    }
++
++    enclave_temp_no++;
++    g_enclave_id_map.insert(std::pair<sgx_enclave_id_t, uint32_t>(e3_enclave_id, enclave_temp_no));
++
++
++
++    return SGX_SUCCESS;
++}
++
++int _tmain(int argc, _TCHAR* argv[])
++{
++    uint32_t ret_status;
++    sgx_status_t status;
++
++    UNUSED(argc);
++    UNUSED(argv);
++
++    if(load_enclaves() != SGX_SUCCESS)
++    {
++        printf("\nLoad Enclave Failure");
++    }
++
++    uint32_t enclave_ret;
++    printf("\nAvailable Enclaves");
++    printf("\nEnclave1 - EnclaveID %" PRIx64, e1_enclave_id);
++    printf("\n");
++    Enclave1_e1_ecall_main(e1_enclave_id, &enclave_ret);
++
++    printf("\nEnclave2 - EnclaveID %" PRIx64, e2_enclave_id);
++    printf("\n");
++    Enclave2_e2_ecall_main(e2_enclave_id, &enclave_ret);
++
++    printf("\nEnclave3 - EnclaveID %" PRIx64, e3_enclave_id);
++    printf("\n");
++    Enclave3_e3_ecall_main(e3_enclave_id, &enclave_ret);
++    
++    sgx_destroy_enclave(e1_enclave_id);
++    sgx_destroy_enclave(e2_enclave_id);
++    sgx_destroy_enclave(e3_enclave_id);
++
++    waitForKeyPress();
++
++    return 0;
++}
+diff --git a/SampleCode/MutualAttestation/Enclave1/Enclave1.config.xml b/SampleCode/MutualAttestation/Enclave1/Enclave1.config.xml
+new file mode 100644
+index 00000000..95549474
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Enclave1/Enclave1.config.xml
+@@ -0,0 +1,12 @@
++<EnclaveConfiguration> 
++  <ProdID>0</ProdID> 
++  <ISVSVN>0</ISVSVN> 
++  <StackMaxSize>0x40000</StackMaxSize> 
++  <HeapMaxSize>0x100000</HeapMaxSize> 
++  <TCSNum>1</TCSNum> 
++  <TCSPolicy>1</TCSPolicy> 
++  <!-- Recommend changing 'DisableDebug' to 1 to make the enclave undebuggable for enclave release -->
++  <DisableDebug>0</DisableDebug> 
++  <MiscSelect>0</MiscSelect>
++  <MiscMask>0xFFFFFFFF</MiscMask>
++</EnclaveConfiguration>
+diff --git a/SampleCode/MutualAttestation/Enclave1/Enclave1.cpp b/SampleCode/MutualAttestation/Enclave1/Enclave1.cpp
+new file mode 100644
+index 00000000..d4800c54
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Enclave1/Enclave1.cpp
+@@ -0,0 +1,96 @@
++/*
++ * Copyright (C) 2011-2019 Intel Corporation. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ *
++ *   * Redistributions of source code must retain the above copyright
++ *     notice, this list of conditions and the following disclaimer.
++ *   * Redistributions in binary form must reproduce the above copyright
++ *     notice, this list of conditions and the following disclaimer in
++ *     the documentation and/or other materials provided with the
++ *     distribution.
++ *   * Neither the name of Intel Corporation nor the names of its
++ *     contributors may be used to endorse or promote products derived
++ *     from this software without specific prior written permission.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
++ * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
++ * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
++ * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
++ * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
++ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
++ * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++ *
++ */
++
++
++// Enclave1.cpp : Defines the exported functions for the .so application
++#include "sgx_eid.h"
++#include "Enclave1_t.h"
++
++#include <stdarg.h>
++#include <stdio.h>      /* vsnprintf */
++
++#include "sgx_utils.h"
++#include "sgx_trts.h"
++#include "sgx_tseal.h"
++#include "sgx_mage.h"
++
++/* 
++ * printf: 
++ *   Invokes OCALL to display the enclave buffer to the terminal.
++ */
++void printf(const char *fmt, ...)
++{
++    char buf[BUFSIZ] = {'\0'};
++    va_list ap;
++    va_start(ap, fmt);
++    vsnprintf(buf, BUFSIZ, fmt, ap);
++    va_end(ap);
++    e1_ocall_print_string(buf);
++}
++
++sgx_status_t print_measurement()
++{
++    sgx_status_t ret = SGX_SUCCESS;
++    sgx_target_info_t target_info = {};
++    sgx_report_t report;
++    sgx_report_data_t report_data = {{0}};
++    ret = sgx_create_report(&target_info, &report_data, &report);
++    if (ret != SGX_SUCCESS) printf("ERROR get report %x\n", ret);
++    else {
++        for(int i = 0; i < 32; i++) printf("%02x", report.body.mr_enclave.m[i]);
++        printf("\n");
++    }
++    return ret;
++}
++
++uint32_t e1_ecall_main()
++{
++    uint32_t ret = 0;
++
++    printf("Enclave measurement:\n");
++    print_measurement();
++    
++    uint64_t mage_size = sgx_mage_get_size();
++    printf("MAGE has %lu entries:\n", mage_size);
++    sgx_measurement_t mr;
++    for (uint64_t i = 0; i < mage_size; i++) {
++        printf("Entry %d:\n", i);
++        if (SGX_SUCCESS != sgx_mage_derive_measurement(i, &mr)) {
++            printf("failed to generate mage measurement\n");
++            continue;
++        }
++        for (uint64_t j = 0; j < sizeof(mr.m); j++)
++            printf("%02x", mr.m[j]);
++        printf("\n");
++    }
++
++    return ret;
++}
+diff --git a/SampleCode/MutualAttestation/Enclave1/Enclave1.edl b/SampleCode/MutualAttestation/Enclave1/Enclave1.edl
+new file mode 100644
+index 00000000..9cf2e293
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Enclave1/Enclave1.edl
+@@ -0,0 +1,46 @@
++/*
++ * Copyright (C) 2011-2019 Intel Corporation. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ *
++ *   * Redistributions of source code must retain the above copyright
++ *     notice, this list of conditions and the following disclaimer.
++ *   * Redistributions in binary form must reproduce the above copyright
++ *     notice, this list of conditions and the following disclaimer in
++ *     the documentation and/or other materials provided with the
++ *     distribution.
++ *   * Neither the name of Intel Corporation nor the names of its
++ *     contributors may be used to endorse or promote products derived
++ *     from this software without specific prior written permission.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
++ * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
++ * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
++ * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
++ * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
++ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
++ * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++ *
++ */
++
++enclave {
++    include "sgx_eid.h"
++    trusted {
++        public uint32_t e1_ecall_main();
++    };
++    /* 
++     * ocall_print_string - invokes OCALL to display string buffer inside the enclave.
++     *  [in]: copy the string buffer to App outside.
++     *  [string]: specifies 'str' is a NULL terminated buffer.
++     */
++    untrusted {
++        void e1_ocall_print_string([in, string] const char *str);
++    };
++
++};
+diff --git a/SampleCode/MutualAttestation/Enclave1/Enclave1.lds b/SampleCode/MutualAttestation/Enclave1/Enclave1.lds
+new file mode 100644
+index 00000000..f2ee453e
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Enclave1/Enclave1.lds
+@@ -0,0 +1,10 @@
++Enclave1.so
++{
++    global:
++        g_global_data_sim;
++        g_global_data;
++        enclave_entry;
++        g_peak_heap_used;
++    local:
++        *;
++};
+diff --git a/SampleCode/MutualAttestation/Enclave1/Enclave1_private.pem b/SampleCode/MutualAttestation/Enclave1/Enclave1_private.pem
+new file mode 100644
+index 00000000..75d7f88c
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Enclave1/Enclave1_private.pem
+@@ -0,0 +1,39 @@
++-----BEGIN RSA PRIVATE KEY-----
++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
++-----END RSA PRIVATE KEY-----
+diff --git a/SampleCode/MutualAttestation/Enclave2/Enclave2.config.xml b/SampleCode/MutualAttestation/Enclave2/Enclave2.config.xml
+new file mode 100644
+index 00000000..3ca2c12a
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Enclave2/Enclave2.config.xml
+@@ -0,0 +1,12 @@
++<EnclaveConfiguration> 
++  <ProdID>0</ProdID> 
++  <ISVSVN>0</ISVSVN> 
++  <StackMaxSize>0x40000</StackMaxSize> 
++  <HeapMaxSize>0x100000</HeapMaxSize> 
++  <TCSNum>1</TCSNum> 
++  <TCSPolicy>1</TCSPolicy>
++  <!-- Recommend changing 'DisableDebug' to 1 to make the enclave undebuggable for enclave release -->
++  <DisableDebug>0</DisableDebug>
++  <MiscSelect>0</MiscSelect>
++  <MiscMask>0xFFFFFFFF</MiscMask>
++</EnclaveConfiguration>
+diff --git a/SampleCode/MutualAttestation/Enclave2/Enclave2.cpp b/SampleCode/MutualAttestation/Enclave2/Enclave2.cpp
+new file mode 100644
+index 00000000..084c94d5
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Enclave2/Enclave2.cpp
+@@ -0,0 +1,96 @@
++/*
++ * Copyright (C) 2011-2019 Intel Corporation. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ *
++ *   * Redistributions of source code must retain the above copyright
++ *     notice, this list of conditions and the following disclaimer.
++ *   * Redistributions in binary form must reproduce the above copyright
++ *     notice, this list of conditions and the following disclaimer in
++ *     the documentation and/or other materials provided with the
++ *     distribution.
++ *   * Neither the name of Intel Corporation nor the names of its
++ *     contributors may be used to endorse or promote products derived
++ *     from this software without specific prior written permission.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
++ * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
++ * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
++ * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
++ * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
++ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
++ * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++ *
++ */
++
++
++// Enclave2.cpp : Defines the exported functions for the DLL application
++#include "sgx_eid.h"
++#include "Enclave2_t.h"
++
++#include <stdarg.h>
++#include <stdio.h>      /* vsnprintf */
++
++#include "sgx_utils.h"
++#include "sgx_trts.h"
++#include "sgx_tseal.h"
++#include "sgx_mage.h"
++
++/* 
++ * printf: 
++ *   Invokes OCALL to display the enclave buffer to the terminal.
++ */
++void printf(const char *fmt, ...)
++{
++    char buf[BUFSIZ] = {'\0'};
++    va_list ap;
++    va_start(ap, fmt);
++    vsnprintf(buf, BUFSIZ, fmt, ap);
++    va_end(ap);
++    e2_ocall_print_string(buf);
++}
++
++sgx_status_t print_measurement()
++{
++    sgx_status_t ret = SGX_SUCCESS;
++    sgx_target_info_t target_info = {};
++    sgx_report_t report;
++    sgx_report_data_t report_data = {{0}};
++    ret = sgx_create_report(&target_info, &report_data, &report);
++    if (ret != SGX_SUCCESS) printf("ERROR get report %x\n", ret);
++    else {
++        for(int i = 0; i < 32; i++) printf("%02x", report.body.mr_enclave.m[i]);
++        printf("\n");
++    }
++    return ret;
++}
++
++uint32_t e2_ecall_main()
++{
++    uint32_t ret = 0;
++
++    printf("Enclave measurement:\n");
++    print_measurement();
++    
++    uint64_t mage_size = sgx_mage_get_size();
++    printf("MAGE has %lu entries:\n", mage_size);
++    sgx_measurement_t mr;
++    for (uint64_t i = 0; i < mage_size; i++) {
++        printf("Entry %d:\n", i);
++        if (SGX_SUCCESS != sgx_mage_derive_measurement(i, &mr)) {
++            printf("failed to generate mage measurement\n");
++            continue;
++        }
++        for (uint64_t j = 0; j < sizeof(mr.m); j++)
++            printf("%02x", mr.m[j]);
++        printf("\n");
++    }
++
++    return ret;
++}
+\ No newline at end of file
+diff --git a/SampleCode/MutualAttestation/Enclave2/Enclave2.edl b/SampleCode/MutualAttestation/Enclave2/Enclave2.edl
+new file mode 100644
+index 00000000..f543fb2c
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Enclave2/Enclave2.edl
+@@ -0,0 +1,46 @@
++/*
++ * Copyright (C) 2011-2019 Intel Corporation. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ *
++ *   * Redistributions of source code must retain the above copyright
++ *     notice, this list of conditions and the following disclaimer.
++ *   * Redistributions in binary form must reproduce the above copyright
++ *     notice, this list of conditions and the following disclaimer in
++ *     the documentation and/or other materials provided with the
++ *     distribution.
++ *   * Neither the name of Intel Corporation nor the names of its
++ *     contributors may be used to endorse or promote products derived
++ *     from this software without specific prior written permission.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
++ * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
++ * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
++ * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
++ * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
++ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
++ * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++ *
++ */
++
++
++enclave {
++    include "sgx_eid.h"
++    trusted {
++        public uint32_t e2_ecall_main();
++    };
++    /* 
++     * ocall_print_string - invokes OCALL to display string buffer inside the enclave.
++     *  [in]: copy the string buffer to App outside.
++     *  [string]: specifies 'str' is a NULL terminated buffer.
++     */
++    untrusted {
++        void e2_ocall_print_string([in, string] const char *str);
++    };
++};
+diff --git a/SampleCode/MutualAttestation/Enclave2/Enclave2.lds b/SampleCode/MutualAttestation/Enclave2/Enclave2.lds
+new file mode 100644
+index 00000000..15073682
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Enclave2/Enclave2.lds
+@@ -0,0 +1,10 @@
++Enclave2.so
++{
++    global:
++        g_global_data_sim;
++        g_global_data;
++        enclave_entry;
++        g_peak_heap_used;
++    local:
++        *;
++};
+diff --git a/SampleCode/MutualAttestation/Enclave2/Enclave2_private.pem b/SampleCode/MutualAttestation/Enclave2/Enclave2_private.pem
+new file mode 100644
+index 00000000..529d07be
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Enclave2/Enclave2_private.pem
+@@ -0,0 +1,39 @@
++-----BEGIN RSA PRIVATE KEY-----
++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
++-----END RSA PRIVATE KEY-----
+diff --git a/SampleCode/MutualAttestation/Enclave3/Enclave3.config.xml b/SampleCode/MutualAttestation/Enclave3/Enclave3.config.xml
+new file mode 100644
+index 00000000..d5fcaa4e
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Enclave3/Enclave3.config.xml
+@@ -0,0 +1,12 @@
++<EnclaveConfiguration> 
++  <ProdID>0</ProdID> 
++  <ISVSVN>0</ISVSVN> 
++  <StackMaxSize>0x40000</StackMaxSize> 
++  <HeapMaxSize>0x100000</HeapMaxSize> 
++  <TCSNum>1</TCSNum> 
++  <TCSPolicy>1</TCSPolicy>
++  <!-- Recommend changing 'DisableDebug' to 1 to make the enclave undebuggable for enclave release -->
++  <DisableDebug>0</DisableDebug> 
++  <MiscSelect>0</MiscSelect>
++  <MiscMask>0xFFFFFFFF</MiscMask>
++</EnclaveConfiguration>
+diff --git a/SampleCode/MutualAttestation/Enclave3/Enclave3.cpp b/SampleCode/MutualAttestation/Enclave3/Enclave3.cpp
+new file mode 100644
+index 00000000..72228c57
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Enclave3/Enclave3.cpp
+@@ -0,0 +1,96 @@
++/*
++ * Copyright (C) 2011-2019 Intel Corporation. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ *
++ *   * Redistributions of source code must retain the above copyright
++ *     notice, this list of conditions and the following disclaimer.
++ *   * Redistributions in binary form must reproduce the above copyright
++ *     notice, this list of conditions and the following disclaimer in
++ *     the documentation and/or other materials provided with the
++ *     distribution.
++ *   * Neither the name of Intel Corporation nor the names of its
++ *     contributors may be used to endorse or promote products derived
++ *     from this software without specific prior written permission.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
++ * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
++ * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
++ * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
++ * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
++ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
++ * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++ *
++ */
++
++
++// Enclave3.cpp : Defines the exported functions for the DLL application
++#include "sgx_eid.h"
++#include "Enclave3_t.h"
++
++#include <stdarg.h>
++#include <stdio.h>      /* vsnprintf */
++
++#include "sgx_utils.h"
++#include "sgx_trts.h"
++#include "sgx_tseal.h"
++#include "sgx_mage.h"
++
++/* 
++ * printf: 
++ *   Invokes OCALL to display the enclave buffer to the terminal.
++ */
++void printf(const char *fmt, ...)
++{
++    char buf[BUFSIZ] = {'\0'};
++    va_list ap;
++    va_start(ap, fmt);
++    vsnprintf(buf, BUFSIZ, fmt, ap);
++    va_end(ap);
++    e3_ocall_print_string(buf);
++}
++
++sgx_status_t print_measurement()
++{
++    sgx_status_t ret = SGX_SUCCESS;
++    sgx_target_info_t target_info = {};
++    sgx_report_t report;
++    sgx_report_data_t report_data = {{0}};
++    ret = sgx_create_report(&target_info, &report_data, &report);
++    if (ret != SGX_SUCCESS) printf("ERROR get report %x\n", ret);
++    else {
++        for(int i = 0; i < 32; i++) printf("%02x", report.body.mr_enclave.m[i]);
++        printf("\n");
++    }
++    return ret;
++}
++
++uint32_t e3_ecall_main()
++{
++    uint32_t ret = 0;
++
++    printf("Enclave measurement:\n");
++    print_measurement();
++    
++    uint64_t mage_size = sgx_mage_get_size();
++    printf("MAGE has %lu entries:\n", mage_size);
++    sgx_measurement_t mr;
++    for (uint64_t i = 0; i < mage_size; i++) {
++        printf("Entry %d:\n", i);
++        if (SGX_SUCCESS != sgx_mage_derive_measurement(i, &mr)) {
++            printf("failed to generate mage measurement\n");
++            continue;
++        }
++        for (uint64_t j = 0; j < sizeof(mr.m); j++)
++            printf("%02x", mr.m[j]);
++        printf("\n");
++    }
++
++    return ret;
++}
+\ No newline at end of file
+diff --git a/SampleCode/MutualAttestation/Enclave3/Enclave3.edl b/SampleCode/MutualAttestation/Enclave3/Enclave3.edl
+new file mode 100644
+index 00000000..186c346f
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Enclave3/Enclave3.edl
+@@ -0,0 +1,45 @@
++/*
++ * Copyright (C) 2011-2019 Intel Corporation. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ *
++ *   * Redistributions of source code must retain the above copyright
++ *     notice, this list of conditions and the following disclaimer.
++ *   * Redistributions in binary form must reproduce the above copyright
++ *     notice, this list of conditions and the following disclaimer in
++ *     the documentation and/or other materials provided with the
++ *     distribution.
++ *   * Neither the name of Intel Corporation nor the names of its
++ *     contributors may be used to endorse or promote products derived
++ *     from this software without specific prior written permission.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
++ * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
++ * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
++ * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
++ * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
++ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
++ * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++ *
++ */
++
++enclave {
++    include "sgx_eid.h"
++    trusted {
++        public uint32_t e3_ecall_main();
++    };
++    /* 
++     * ocall_print_string - invokes OCALL to display string buffer inside the enclave.
++     *  [in]: copy the string buffer to App outside.
++     *  [string]: specifies 'str' is a NULL terminated buffer.
++     */
++    untrusted {
++        void e3_ocall_print_string([in, string] const char *str);
++    };
++};
+diff --git a/SampleCode/MutualAttestation/Enclave3/Enclave3.lds b/SampleCode/MutualAttestation/Enclave3/Enclave3.lds
+new file mode 100644
+index 00000000..5dc1d0aa
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Enclave3/Enclave3.lds
+@@ -0,0 +1,10 @@
++Enclave3.so
++{
++    global:
++        g_global_data_sim;
++        g_global_data;
++        enclave_entry;
++        g_peak_heap_used;
++    local:
++        *;
++};
+diff --git a/SampleCode/MutualAttestation/Enclave3/Enclave3_private.pem b/SampleCode/MutualAttestation/Enclave3/Enclave3_private.pem
+new file mode 100644
+index 00000000..b8ace89e
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Enclave3/Enclave3_private.pem
+@@ -0,0 +1,39 @@
++-----BEGIN RSA PRIVATE KEY-----
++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
++-----END RSA PRIVATE KEY-----
+diff --git a/SampleCode/MutualAttestation/Makefile b/SampleCode/MutualAttestation/Makefile
+new file mode 100644
+index 00000000..abefc81c
+--- /dev/null
++++ b/SampleCode/MutualAttestation/Makefile
+@@ -0,0 +1,355 @@
++#
++# Copyright (C) 2011-2019 Intel Corporation. All rights reserved.
++#
++# Redistribution and use in source and binary forms, with or without
++# modification, are permitted provided that the following conditions
++# are met:
++#
++#   * Redistributions of source code must retain the above copyright
++#     notice, this list of conditions and the following disclaimer.
++#   * Redistributions in binary form must reproduce the above copyright
++#     notice, this list of conditions and the following disclaimer in
++#     the documentation and/or other materials provided with the
++#     distribution.
++#   * Neither the name of Intel Corporation nor the names of its
++#     contributors may be used to endorse or promote products derived
++#     from this software without specific prior written permission.
++#
++# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++# LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
++# A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
++# OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
++# SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
++# LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
++# DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
++# THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++# (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++#
++#
++
++######## SGX SDK Settings ########
++
++SGX_SDK ?= /opt/intel/sgxsdk
++SGX_MODE ?= HW
++SGX_ARCH ?= x64
++SGX_DEBUG ?= 1
++
++ifeq ($(shell getconf LONG_BIT), 32)
++	SGX_ARCH := x86
++else ifeq ($(findstring -m32, $(CXXFLAGS)), -m32)
++	SGX_ARCH := x86
++endif
++
++ifeq ($(SGX_ARCH), x86)
++	SGX_COMMON_FLAGS := -m32
++	SGX_LIBRARY_PATH := $(SGX_SDK)/lib
++	SGX_ENCLAVE_SIGNER := $(SGX_SDK)/bin/x86/sgx_sign
++	SGX_EDGER8R := $(SGX_SDK)/bin/x86/sgx_edger8r
++else
++	SGX_COMMON_FLAGS := -m64
++	SGX_LIBRARY_PATH := $(SGX_SDK)/lib64
++	SGX_ENCLAVE_SIGNER := $(SGX_SDK)/bin/x64/sgx_sign
++	SGX_EDGER8R := $(SGX_SDK)/bin/x64/sgx_edger8r
++endif
++
++ifeq ($(SGX_DEBUG), 1)
++ifeq ($(SGX_PRERELEASE), 1)
++$(error Cannot set SGX_DEBUG and SGX_PRERELEASE at the same time!!)
++endif
++endif
++
++ifeq ($(SGX_DEBUG), 1)
++	SGX_COMMON_FLAGS += -O0 -g
++else
++	SGX_COMMON_FLAGS += -O2
++endif
++
++SGX_COMMON_FLAGS += -Wall -Wextra -Winit-self -Wpointer-arith -Wreturn-type \
++                    -Waddress -Wsequence-point -Wformat-security \
++                    -Wmissing-include-dirs -Wfloat-equal -Wundef -Wshadow \
++                    -Wcast-align -Wcast-qual -Wconversion -Wredundant-decls
++SGX_COMMON_CFLAGS := $(SGX_COMMON_FLAGS) -Wjump-misses-init -Wstrict-prototypes -Wunsuffixed-float-constants
++SGX_COMMON_CXXFLAGS := $(SGX_COMMON_FLAGS) -Wnon-virtual-dtor -std=c++11
++
++######## App Settings ########
++
++ifneq ($(SGX_MODE), HW)
++	Urts_Library_Name := sgx_urts_sim
++else
++	Urts_Library_Name := sgx_urts
++endif
++
++App_Cpp_Files := $(wildcard App/*.cpp)
++App_Include_Paths := -I$(SGX_SDK)/include -I./Include
++
++App_C_Flags := -fPIC -Wno-attributes $(App_Include_Paths)
++# Three configuration modes - Debug, prerelease, release
++#   Debug - Macro DEBUG enabled.
++#   Prerelease - Macro NDEBUG and EDEBUG enabled.
++#   Release - Macro NDEBUG enabled.
++ifeq ($(SGX_DEBUG), 1)
++	App_C_Flags += -DDEBUG -UNDEBUG -UEDEBUG
++else ifeq ($(SGX_PRERELEASE), 1)
++	App_C_Flags += -DNDEBUG -DEDEBUG -UDEBUG
++else
++	App_C_Flags += -DNDEBUG -UEDEBUG -UDEBUG
++endif
++
++App_Cxx_Flags := $(App_C_Flags) $(SGX_COMMON_CXXFLAGS)
++App_C_Flags += $(SGX_COMMON_CFLAGS)
++
++App_Link_Flags := -L$(SGX_LIBRARY_PATH) -l$(Urts_Library_Name) -L. -lpthread
++
++ifneq ($(SGX_MODE), HW)
++	App_Link_Flags += -lsgx_uae_service_sim
++else
++	App_Link_Flags += -lsgx_uae_service
++endif
++
++App_Cpp_Objects := $(App_Cpp_Files:.cpp=.o)
++App_Name := app
++
++######## Enclave Settings ########
++
++Enclave1_Version_Script := Enclave1/Enclave1.lds
++Enclave2_Version_Script := Enclave2/Enclave2.lds
++Enclave3_Version_Script := Enclave3/Enclave3.lds
++
++ifneq ($(SGX_MODE), HW)
++	Trts_Library_Name := sgx_trts_sim
++	Service_Library_Name := sgx_tservice_sim
++else
++	Trts_Library_Name := sgx_trts
++	Service_Library_Name := sgx_tservice
++endif
++Crypto_Library_Name := sgx_tcrypto
++
++Enclave_Cpp_Files_1 := $(wildcard Enclave1/*.cpp)
++Enclave_Cpp_Files_2 := $(wildcard Enclave2/*.cpp)
++Enclave_Cpp_Files_3 := $(wildcard Enclave3/*.cpp)
++Enclave_Include_Paths := -I$(SGX_SDK)/include -I$(SGX_SDK)/include/tlibc -I$(SGX_SDK)/include/libcxx -I./Include
++
++CC_BELOW_4_9 := $(shell expr "`$(CC) -dumpversion`" \< "4.9")
++ifeq ($(CC_BELOW_4_9), 1)
++	Enclave_C_Flags := -nostdinc -fvisibility=hidden -fpie -ffunction-sections -fdata-sections -fstack-protector
++else
++	Enclave_C_Flags := -nostdinc -fvisibility=hidden -fpie -ffunction-sections -fdata-sections -fstack-protector-strong
++endif
++
++Enclave_C_Flags += $(Enclave_Include_Paths)
++Enclave_Cxx_Flags := $(Enclave_C_Flags) $(SGX_COMMON_CXXFLAGS) -nostdinc++
++Enclave_C_Flasg += $(SGX_COMMON_CFLAGS)
++
++# Enable the security flags
++Enclave_Security_Link_Flags := -Wl,-z,relro,-z,now,-z,noexecstack
++
++# To generate a proper enclave, it is recommended to follow below guideline to link the trusted libraries:
++#    1. Link sgx_trts with the `--whole-archive' and `--no-whole-archive' options,
++#       so that the whole content of trts is included in the enclave.
++#    2. For other libraries, you just need to pull the required symbols.
++#       Use `--start-group' and `--end-group' to link these libraries.
++# Do NOT move the libraries linked with `--start-group' and `--end-group' within `--whole-archive' and `--no-whole-archive' options.
++# Otherwise, you may get some undesirable errors.
++Common_Enclave_Link_Flags := $(Enclave_Security_Link_Flags) \
++    -Wl,--no-undefined -nostdlib -nodefaultlibs -nostartfiles -L$(SGX_LIBRARY_PATH) \
++	-Wl,--whole-archive -l$(Trts_Library_Name) -Wl,--no-whole-archive \
++	-Wl,--start-group -lsgx_tstdc -lsgx_tcxx -lsgx_mage -l$(Crypto_Library_Name) -L. -l$(Service_Library_Name) -Wl,--end-group \
++	-Wl,-Bstatic -Wl,-Bsymbolic -Wl,--no-undefined \
++	-Wl,-pie,-eenclave_entry -Wl,--export-dynamic  \
++	-Wl,--defsym,__ImageBase=0 -Wl,--gc-sections
++Enclave1_Link_Flags := $(Common_Enclave_Link_Flags) -Wl,--version-script=$(Enclave1_Version_Script)
++Enclave2_Link_Flags := $(Common_Enclave_Link_Flags) -Wl,--version-script=$(Enclave2_Version_Script)
++Enclave3_Link_Flags := $(Common_Enclave_Link_Flags) -Wl,--version-script=$(Enclave3_Version_Script)
++
++Enclave_Cpp_Objects_1 := $(Enclave_Cpp_Files_1:.cpp=.o)
++Enclave_Cpp_Objects_2 := $(Enclave_Cpp_Files_2:.cpp=.o)
++Enclave_Cpp_Objects_3 := $(Enclave_Cpp_Files_3:.cpp=.o)
++
++Enclave_Name_1 := libenclave1.so
++Enclave_Name_2 := libenclave2.so
++Enclave_Name_3 := libenclave3.so
++
++ifeq ($(SGX_MODE), HW)
++ifeq ($(SGX_DEBUG), 1)
++	Build_Mode = HW_DEBUG
++else ifeq ($(SGX_PRERELEASE), 1)
++	Build_Mode = HW_PRERELEASE
++else
++	Build_Mode = HW_RELEASE
++endif
++else
++ifeq ($(SGX_DEBUG), 1)
++	Build_Mode = SIM_DEBUG
++else ifeq ($(SGX_PRERELEASE), 1)
++	Build_Mode = SIM_PRERELEASE
++else
++	Build_Mode = SIM_RELEASE
++endif
++endif
++
++v2 = LAv2
++ifdef $(v2)
++	LAv2_MACRO = 1
++else
++	LAv2_MACRO = 0
++endif	
++
++.PHONY: all target
++all: .config_$(Build_Mode)_$(SGX_ARCH)_$(LAv2_MACRO)
++	@$(MAKE) target
++
++ifeq ($(Build_Mode), HW_RELEASE)
++target: Enclave1.so Enclave2.so Enclave3.so $(App_Name)
++	@echo "The project has ben built in release hardware mode."
++	@echo "Please sign the enclaves (Enclave1.so, Enclave2.so, Enclave3.so) first with your signing keys before you run the $(App_Name) to launch and access the enclave."
++	@echo "To sign the enclaves use the following commands:"
++	@echo "   $(SGX_ENCLAVE_SIGNER) sign -key <key1> -enclave Enclave1.so -out <$(Enclave_Name_1)> -config Enclave1/Enclave1.config.xml"
++	@echo "   $(SGX_ENCLAVE_SIGNER) sign -key <key2> -enclave Enclave2.so -out <$(Enclave_Name_2)> -config Enclave2/Enclave2.config.xml"
++	@echo "   $(SGX_ENCLAVE_SIGNER) sign -key <key3> -enclave Enclave3.so -out <$(Enclave_Name_3)> -config Enclave3/Enclave3.config.xml"
++	@echo "You can also sign the enclaves using an external signing tool."
++	@echo "To build the project in simulation mode set SGX_MODE=SIM. To build the project in prerelease mode set SGX_PRERELEASE=1 and SGX_MODE=HW."
++else
++target: $(Enclave_Name_1) $(Enclave_Name_2) $(Enclave_Name_3) $(App_Name)
++ifeq ($(Build_Mode), HW_DEBUG)
++	@echo "The project has been built in debug hardware mode."
++else ifeq ($(Build_Mode), SIM_DEBUG)
++	@echo "The project has been built in debug simulation mode."
++else ifeq ($(Build_Mode), HW_PRERELEASE)
++	@echo "The project has been built in pre-release hardware mode."
++else ifeq ($(Build_Mode), SIM_PRERELEASE)
++	@echo "The project has been built in pre-release simulation mode."
++else
++	@echo "The project has been built in release simulation mode."
++endif
++endif
++
++.config_$(Build_Mode)_$(SGX_ARCH)_$(LAv2_MACRO):
++	@rm -rf .config_* $(App_Name) *.so *.a App/*.o Enclave1/*.o Enclave1/*_t.* Enclave1/*_u.* Enclave2/*.o Enclave2/*_t.* Enclave2/*_u.* Enclave3/*.o Enclave3/*_t.* Enclave3/*_u.*
++	@touch .config_$(Build_Mode)_$(SGX_ARCH)_$(LAv2_MACRO)
++
++######## App Objects ########
++Enclave1/Enclave1_u.h: $(SGX_EDGER8R) Enclave1/Enclave1.edl
++	@cd Enclave1 && $(SGX_EDGER8R) --use-prefix --untrusted ../Enclave1/Enclave1.edl --search-path $(SGX_SDK)/include 
++	@echo "GEN  =>  $@"
++
++Enclave1/Enclave1_u.c: Enclave1/Enclave1_u.h
++
++App/Enclave1_u.o: Enclave1/Enclave1_u.c
++	@$(CC) $(App_C_Flags) -c $< -o $@
++	@echo "CC   <=  $<"
++
++Enclave2/Enclave2_u.h: $(SGX_EDGER8R) Enclave2/Enclave2.edl
++	@cd Enclave2 && $(SGX_EDGER8R) --use-prefix --untrusted ../Enclave2/Enclave2.edl --search-path $(SGX_SDK)/include 
++	@echo "GEN  =>  $@"
++
++Enclave2/Enclave2_u.c: Enclave2/Enclave2_u.h
++
++App/Enclave2_u.o: Enclave2/Enclave2_u.c
++	@$(CC) $(App_C_Flags) -c $< -o $@
++	@echo "CC   <=  $<"
++
++Enclave3/Enclave3_u.h: $(SGX_EDGER8R) Enclave3/Enclave3.edl
++	@cd Enclave3 && $(SGX_EDGER8R) --use-prefix --untrusted ../Enclave3/Enclave3.edl --search-path $(SGX_SDK)/include 
++	@echo "GEN  =>  $@"
++
++Enclave3/Enclave3_u.c:  Enclave3/Enclave3_u.h
++
++App/Enclave3_u.o: Enclave3/Enclave3_u.c
++	@$(CC) $(App_C_Flags) -c $< -o $@
++	@echo "CC   <=  $<"
++
++App/%.o: App/%.cpp Enclave1/Enclave1_u.h Enclave2/Enclave2_u.h Enclave3/Enclave3_u.h
++	@$(CXX) $(App_Cxx_Flags) -c $< -o $@
++	@echo "CXX  <=  $<"
++
++$(App_Name): App/Enclave1_u.o App/Enclave2_u.o App/Enclave3_u.o $(App_Cpp_Objects) $(UnTrustLib_Name)
++	@$(CXX) $^ -o $@ $(App_Link_Flags)
++	@echo "LINK =>  $@"
++
++
++######## Enclave Objects ########
++
++Enclave1/Enclave1_t.h: $(SGX_EDGER8R) Enclave1/Enclave1.edl
++	@cd Enclave1 && $(SGX_EDGER8R) --use-prefix --trusted ../Enclave1/Enclave1.edl --search-path $(SGX_SDK)/include 
++	@echo "GEN  =>  $@"
++
++Enclave1/Enclave1_t.c: Enclave1/Enclave1_t.h
++
++Enclave1/Enclave1_t.o: Enclave1/Enclave1_t.c
++	@$(CC) $(Enclave_C_Flags) -c $< -o $@
++	@echo "CC   <=  $<"
++
++Enclave1/%.o: Enclave1/%.cpp Enclave1/Enclave1_t.h
++	@$(CXX) $(Enclave_Cxx_Flags) -c $< -o $@
++	@echo "CXX  <=  $<"
++
++Enclave1.so: Enclave1/Enclave1_t.o $(Enclave_Cpp_Objects_1)
++	@$(CXX) Enclave1/Enclave1_t.o $(Enclave_Cpp_Objects_1) -o $@ $(Enclave1_Link_Flags)
++	@echo "LINK =>  $@"
++
++Enclave2/Enclave2_t.h: $(SGX_EDGER8R) Enclave2/Enclave2.edl
++	@cd Enclave2 && $(SGX_EDGER8R)  --use-prefix --trusted ../Enclave2/Enclave2.edl --search-path $(SGX_SDK)/include
++	@echo "GEN  =>  $@"
++
++Enclave2/Enclave2_t.c: Enclave2/Enclave2_t.h
++
++Enclave2/Enclave2_t.o: Enclave2/Enclave2_t.c
++	@$(CC) $(Enclave_C_Flags) -c $< -o $@
++	@echo "CC   <=  $<"
++
++Enclave2/%.o: Enclave2/%.cpp Enclave2/Enclave2_t.h
++	@$(CXX) $(Enclave_Cxx_Flags) -c $< -o $@
++	@echo "CXX  <=  $<"
++
++Enclave2.so: Enclave2/Enclave2_t.o $(Enclave_Cpp_Objects_2)
++	@$(CXX) Enclave2/Enclave2_t.o $(Enclave_Cpp_Objects_2) -o $@ $(Enclave2_Link_Flags)
++	@echo "LINK =>  $@"
++
++Enclave3/Enclave3_t.h: $(SGX_EDGER8R) Enclave3/Enclave3.edl
++	@cd Enclave3 && $(SGX_EDGER8R)  --use-prefix --trusted ../Enclave3/Enclave3.edl --search-path $(SGX_SDK)/include
++	@echo "GEN  =>  $@"
++
++Enclave3/Enclave3_t.c: Enclave3/Enclave3_t.h
++
++Enclave3/Enclave3_t.o: Enclave3/Enclave3_t.c
++	@$(CC) $(Enclave_C_Flags) -c $< -o $@
++	@echo "CC   <=  $<"
++
++Enclave3/%.o: Enclave3/%.cpp Enclave3/Enclave3_t.h
++	@$(CXX) $(Enclave_Cxx_Flags) -c $< -o $@
++	@echo "CXX  <=  $<"
++
++Enclave3.so: Enclave3/Enclave3_t.o $(Enclave_Cpp_Objects_3)
++	@$(CXX) Enclave3/Enclave3_t.o $(Enclave_Cpp_Objects_3) -o $@ $(Enclave3_Link_Flags)
++	@echo "LINK =>  $@"
++
++MAGE_FILE ?= mage.bin
++
++.PHONY: genmage
++genmage: Enclave1.so Enclave2.so Enclave3.so
++	@rm -f $(MAGE_FILE)
++	@$(SGX_ENCLAVE_SIGNER) genmage -key Enclave1/Enclave1_private.pem -enclave Enclave1.so -out $@ -config Enclave1/Enclave1.config.xml -mageout $(MAGE_FILE)
++	@$(SGX_ENCLAVE_SIGNER) genmage -key Enclave2/Enclave2_private.pem -enclave Enclave2.so -out $@ -config Enclave2/Enclave2.config.xml -mageout $(MAGE_FILE)
++	@$(SGX_ENCLAVE_SIGNER) genmage -key Enclave3/Enclave3_private.pem -enclave Enclave3.so -out $@ -config Enclave3/Enclave3.config.xml -mageout $(MAGE_FILE)
++
++$(Enclave_Name_1): genmage
++	@$(SGX_ENCLAVE_SIGNER) signmage -key Enclave1/Enclave1_private.pem -enclave Enclave1.so -out $@ -config Enclave1/Enclave1.config.xml -magein $(MAGE_FILE)
++	@echo "SIGN =>  $@"
++
++$(Enclave_Name_2): genmage
++	@$(SGX_ENCLAVE_SIGNER) signmage -key Enclave2/Enclave2_private.pem -enclave Enclave2.so -out $@ -config Enclave2/Enclave2.config.xml -magein $(MAGE_FILE)
++	@echo "SIGN =>  $@"
++
++$(Enclave_Name_3): genmage
++	@$(SGX_ENCLAVE_SIGNER) signmage -key Enclave3/Enclave3_private.pem -enclave Enclave3.so -out $@ -config Enclave3/Enclave3.config.xml -magein $(MAGE_FILE)
++	@echo "SIGN =>  $@"
++
++
++######## Clean ########
++.PHONY: clean
++
++clean:
++	@rm -rf .config_* $(App_Name) *.so *.a App/*.o Enclave1/*.o Enclave1/*_t.* Enclave1/*_u.* Enclave2/*.o Enclave2/*_t.* Enclave2/*_u.* Enclave3/*.o Enclave3/*_t.* Enclave3/*_u.* $(MAGE_FILE)
++
+diff --git a/SampleCode/MutualAttestation/README.txt b/SampleCode/MutualAttestation/README.txt
+new file mode 100644
+index 00000000..cfe7eb76
+--- /dev/null
++++ b/SampleCode/MutualAttestation/README.txt
+@@ -0,0 +1,36 @@
++---------------------------
++Purpose of MutualAttestation
++---------------------------
++The project demonstrates:
++- Three enclaves mutually derive others' measurements.
++
++------------------------------------
++How to Build/Execute the Sample Code
++------------------------------------
++1. Install Intel(R) Software Guard Extensions (Intel(R) SGX) SDK for Linux* OS
++2. Make sure your environment is set:
++    $ source ${sgx-sdk-install-path}/environment
++3. Build the project with the prepared Makefile:
++    a. Hardware Mode, Debug build:
++        $ make
++    b. Hardware Mode, Pre-release build:
++        $ make SGX_PRERELEASE=1 SGX_DEBUG=0
++    c. Hardware Mode, Release build:
++        $ make SGX_DEBUG=0
++    d. Simulation Mode, Debug build:
++        $ make SGX_MODE=SIM
++    e. Simulation Mode, Pre-release build:
++        $ make SGX_MODE=SIM SGX_PRERELEASE=1 SGX_DEBUG=0
++    f. Simulation Mode, Release build:
++        $ make SGX_MODE=SIM SGX_DEBUG=0
++4. Execute the binary directly:
++    $ ./app
++5. Remember to "make clean" before switching build mode
++
++-------------------------------------------------
++Launch token initialization
++-------------------------------------------------
++If using libsgx-enclave-common or sgxpsw under version 2.4, an initialized variable launch_token needs to be passed as the 3rd parameter of API sgx_create_enclave. For example,
++
++sgx_launch_token_t launch_token = {0};
++sgx_create_enclave(ENCLAVE_FILENAME, SGX_DEBUG_FLAG, launch_token, NULL, &global_eid, NULL);
+diff --git a/common/inc/sgx_mage.h b/common/inc/sgx_mage.h
+new file mode 100644
+index 00000000..61fea342
+--- /dev/null
++++ b/common/inc/sgx_mage.h
+@@ -0,0 +1,67 @@
++/*
++ * Copyright (C) 2011-2019 Intel Corporation. All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ *
++ *   * Redistributions of source code must retain the above copyright
++ *     notice, this list of conditions and the following disclaimer.
++ *   * Redistributions in binary form must reproduce the above copyright
++ *     notice, this list of conditions and the following disclaimer in
++ *     the documentation and/or other materials provided with the
++ *     distribution.
++ *   * Neither the name of Intel Corporation nor the names of its
++ *     contributors may be used to endorse or promote products derived
++ *     from this software without specific prior written permission.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
++ * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
++ * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
++ * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
++ * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
++ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
++ * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++ *
++ */
++
++
++#ifndef _SGX_MAGE_H_
++#define _SGX_MAGE_H_
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++#define SGX_MAGE_SEC_NAME ".sgx_mage"
++#define SGX_MAGE_SEC_SIZE 4096
++// must be a multiple of 4096 (page size)
++
++typedef struct _sgx_mage_entry_t
++{
++    uint64_t size;              // number of blocks updated
++    uint64_t offset;            // offset of sgx_mage section
++    uint8_t digest[32];         // sha-256 internal state
++} sgx_mage_entry_t;
++
++typedef struct _sgx_mage_t
++{
++    uint64_t size;
++    sgx_mage_entry_t entries[];
++} sgx_mage_t;
++
++uint64_t sgx_mage_get_size();
++
++sgx_status_t sgx_mage_derive_measurement(uint64_t mage_idx, sgx_measurement_t *mr);
++
++uint8_t* get_sgx_mage_sec_buf_addr();
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif
+diff --git a/external/epid-sdk/Makefile b/external/epid-sdk/Makefile
+index 45f45c3d..0bed662c 100644
+--- a/external/epid-sdk/Makefile
++++ b/external/epid-sdk/Makefile
+@@ -182,3 +182,4 @@ build:
+ 	$(MAKE) all
+ 	$(MAKE) check
+ 	$(MAKE) install
++
+diff --git a/linux/installer/common/sdk/BOMs/sdk_base.txt b/linux/installer/common/sdk/BOMs/sdk_base.txt
+index 336716ac..45b3b858 100644
+--- a/linux/installer/common/sdk/BOMs/sdk_base.txt
++++ b/linux/installer/common/sdk/BOMs/sdk_base.txt
+@@ -20,6 +20,7 @@ DeliveryName	InstallName	FileCheckSum	FileFeature	FileOwner
+ <deliverydir>/common/inc/sgx_tae_service.edl	<installdir>/package/include/./sgx_tae_service.edl	0	main	STP
+ <deliverydir>/common/inc/sgx_tae_service.h	<installdir>/package/include/./sgx_tae_service.h	0	main	STP
+ <deliverydir>/common/inc/sgx_tcrypto.h	<installdir>/package/include/./sgx_tcrypto.h	0	main	STP
++<deliverydir>/common/inc/sgx_mage.h	<installdir>/package/include/./sgx_mage.h	0	main	STP
+ <deliverydir>/common/inc/sgx_thread.h	<installdir>/package/include/./sgx_thread.h	0	main	STP
+ <deliverydir>/common/inc/sgx_tkey_exchange.edl	<installdir>/package/include/./sgx_tkey_exchange.edl	0	main	STP
+ <deliverydir>/common/inc/sgx_tkey_exchange.h	<installdir>/package/include/./sgx_tkey_exchange.h	0	main	STP
+diff --git a/linux/installer/common/sdk/BOMs/sdk_x64.txt b/linux/installer/common/sdk/BOMs/sdk_x64.txt
+index 118b14b6..25740c21 100644
+--- a/linux/installer/common/sdk/BOMs/sdk_x64.txt
++++ b/linux/installer/common/sdk/BOMs/sdk_x64.txt
+@@ -6,6 +6,7 @@ DeliveryName	InstallName	FileCheckSum	FileFeature	FileOwner
+ <deliverydir>/build/linux/gdb-sgx-plugin/sgx_emmt.py	<installdir>/package/lib64/gdb-sgx-plugin/sgx_emmt.py	0	main	STP
+ <deliverydir>/build/linux/libsgx_ptrace.so	<installdir>/package/lib64/libsgx_ptrace.so	0	main	STP
+ <deliverydir>/build/linux/libsgx_tcrypto.a	<installdir>/package/lib64/libsgx_tcrypto.a	0	main	STP
++<deliverydir>/build/linux/libsgx_mage.a	<installdir>/package/lib64/libsgx_mage.a	0	main	STP
+ <deliverydir>/build/linux/libsgx_tkey_exchange.a	<installdir>/package/lib64/libsgx_tkey_exchange.a	0	main	STP
+ <deliverydir>/build/linux/libsgx_trts.a	<installdir>/package/lib64/libsgx_trts.a	0	main	STP
+ <deliverydir>/build/linux/libsgx_trts_sim.a	<installdir>/package/lib64/libsgx_trts_sim.a	0	main	STP
+diff --git a/linux/installer/common/sdk/BOMs/sdk_x86.txt b/linux/installer/common/sdk/BOMs/sdk_x86.txt
+index 967783fc..0792f956 100644
+--- a/linux/installer/common/sdk/BOMs/sdk_x86.txt
++++ b/linux/installer/common/sdk/BOMs/sdk_x86.txt
+@@ -6,6 +6,7 @@ DeliveryName	InstallName	FileCheckSum	FileFeature	FileOwner
+ <deliverydir>/build/linux/gdb-sgx-plugin/sgx_emmt.py	<installdir>/package/lib/gdb-sgx-plugin/sgx_emmt.py	0	main	STP
+ <deliverydir>/build/linux/libsgx_ptrace.so	<installdir>/package/lib/libsgx_ptrace.so	0	main	STP
+ <deliverydir>/build/linux/libsgx_tcrypto.a	<installdir>/package/lib/libsgx_tcrypto.a	0	main	STP
++<deliverydir>/build/linux/libsgx_mage.a	<installdir>/package/lib/libsgx_mage.a	0	main	STP
+ <deliverydir>/build/linux/libsgx_tkey_exchange.a	<installdir>/package/lib/libsgx_tkey_exchange.a	0	main	STP
+ <deliverydir>/build/linux/libsgx_trts.a	<installdir>/package/lib/libsgx_trts.a	0	main	STP
+ <deliverydir>/build/linux/libsgx_trts_sim.a	<installdir>/package/lib/libsgx_trts_sim.a	0	main	STP
+diff --git a/psw/urts/loader.cpp b/psw/urts/loader.cpp
+index 5d19fff7..b51730ec 100644
+--- a/psw/urts/loader.cpp
++++ b/psw/urts/loader.cpp
+@@ -291,13 +291,74 @@ int CLoader::build_pages(const uint64_t start_rva, const uint64_t size, const vo
+ 
+     assert(IS_PAGE_ALIGNED(start_rva) && IS_PAGE_ALIGNED(size));
+ 
++    uint64_t skip_rva = 0;
++    uint64_t skip_size = 0;
++    const Section* mage_section = m_parser.get_mage_section();
++    if (mage_section != NULL)
++    {
++        skip_rva = mage_section->get_rva();
++        skip_size = mage_section->virtual_size();
++    }
++
+     while(offset < size)
+     {
+         //call driver to add page;
+-        if(SGX_SUCCESS != (ret = get_enclave_creator()->add_enclave_page(ENCLAVE_ID_IOCTL, GET_PTR(void, source, 0), rva, sinfo, attr)))
++        if (rva >= skip_rva + skip_size || rva + SE_PAGE_SIZE <= skip_rva) {
++            if(SGX_SUCCESS != (ret = get_enclave_creator()->add_enclave_page(ENCLAVE_ID_IOCTL, GET_PTR(void, source, 0), rva, sinfo, attr)))
++            {
++                //if add page failed , we should remove enclave somewhere;
++                return ret;
++            }
++        }
++        offset += SE_PAGE_SIZE;
++        rva += SE_PAGE_SIZE;
++    }
++
++    return SGX_SUCCESS;
++}
++
++int CLoader::build_mage_pages()
++{
++    int ret = SGX_SUCCESS;
++
++    const Section* mage_section = m_parser.get_mage_section_ex();
++    if (mage_section == NULL) return ret;
++
++
++    uint64_t offset = 0;
++    uint64_t rva = mage_section->get_rva();
++    uint64_t size = mage_section->virtual_size();
++    const void *source = mage_section->raw_data();
++    sec_info_t sinfo;
++    for(unsigned int i = 0; i< sizeof(sinfo.reserved)/sizeof(sinfo.reserved[0]); i++)
++    {
++        sinfo.reserved[i] = 0;
++    }
++    sinfo.flags = 0x201;
++    uint32_t attr = 3;
++
++    assert(IS_PAGE_ALIGNED(rva) && IS_PAGE_ALIGNED(size));
++
++    se_trace(SE_TRACE_DEBUG, "\n\nbuild_mage_pages: %lx %lx\n", rva, rva + size);
++
++    for(unsigned int i = 0; i< size; i++)
++    {
++        se_trace(SE_TRACE_DEBUG, "%02x", reinterpret_cast<const uint8_t*>(source)[i]);
++    }
++    se_trace(SE_TRACE_DEBUG, "\n\nmage content %lx\n", size);
++
++
++    while(offset < size)
++    {
++        //call driver to add page;
++        if(SGX_SUCCESS != (ret = get_enclave_creator()->add_enclave_page(
++            ENCLAVE_ID_IOCTL, GET_PTR(void, source, 0), rva, sinfo, attr
++        )))
+         {
+             //if add page failed , we should remove enclave somewhere;
+             return ret;
++        } else {
++            se_trace(SE_TRACE_DEBUG, "\n\nadd_page: %lx\n", offset);
+         }
+         offset += SE_PAGE_SIZE;
+         rva += SE_PAGE_SIZE;
+@@ -574,6 +635,13 @@ int CLoader::build_image(SGXLaunchToken * const lc, sgx_attributes_t * const sec
+         goto fail;
+     }
+ 
++    // build mage section
++    if(SGX_SUCCESS != (ret = build_mage_pages()))
++    {
++        SE_TRACE(SE_TRACE_WARNING, "build mage sections failed\n");
++        goto fail;
++    }
++
+     //initialize Enclave
+     ret = get_enclave_creator()->init_enclave(ENCLAVE_ID_IOCTL, const_cast<enclave_css_t *>(&m_metadata->enclave_css), lc, prd_css_file);
+     if(SGX_SUCCESS != ret)
+diff --git a/psw/urts/loader.h b/psw/urts/loader.h
+index 3034c604..f41a8c15 100644
+--- a/psw/urts/loader.h
++++ b/psw/urts/loader.h
+@@ -77,6 +77,7 @@ private:
+     int build_contexts(layout_t *layout_start, layout_t *layout_end, uint64_t delta);
+     int build_partial_page(const uint64_t rva, const uint64_t size, const void *source, const sec_info_t &sinfo, const uint32_t attr);
+     int build_pages(const uint64_t start_rva, const uint64_t size, const void *source, const sec_info_t &sinfo, const uint32_t attr);
++    int build_mage_pages();
+     bool is_relocation_page(const uint64_t rva, std::vector<uint8_t> *bitmap);
+ 
+     bool is_ae(const enclave_css_t *enclave_css);
+diff --git a/psw/urts/parser/binparser.h b/psw/urts/parser/binparser.h
+index 3380e577..f6003f52 100644
+--- a/psw/urts/parser/binparser.h
++++ b/psw/urts/parser/binparser.h
+@@ -80,6 +80,11 @@ public:
+     // Get the TLS section
+     virtual const Section* get_tls_section() const = 0;
+ 
++    // Get the MAGE section
++    virtual const Section* get_mage_section() const = 0;
++    virtual const Section* get_mage_section_ex() const = 0;
++    virtual void set_for_sign(bool for_sign) = 0;
++
+     virtual uint64_t get_symbol_rva(const char* name) const = 0;
+ 
+     virtual bool get_reloc_bitmap(std::vector<uint8_t> &bitmap) = 0;
+diff --git a/psw/urts/parser/elfparser.cpp b/psw/urts/parser/elfparser.cpp
+index 8bdd1686..349b5a43 100644
+--- a/psw/urts/parser/elfparser.cpp
++++ b/psw/urts/parser/elfparser.cpp
+@@ -37,6 +37,7 @@
+ #include <sys/mman.h>
+ #include <vector>
+ #include <tuple>
++#include "sgx_mage.h"
+ 
+ namespace {
+ /** the callback function to filter a section.
+@@ -494,19 +495,37 @@ si_flags_t page_attr_to_si_flags(uint32_t page_attr)
+ }
+ 
+ Section* build_section(const uint8_t* raw_data, uint64_t size, uint64_t virtual_size,
+-                       uint64_t rva, uint32_t page_attr)
++                       uint64_t rva, uint64_t offset, uint32_t page_attr)
+ {
+     si_flags_t sf = page_attr_to_si_flags(page_attr);
+ 
+     if (sf != SI_FLAG_REG)
+-        return new Section(raw_data, size, virtual_size, rva, sf);
++        return new Section(raw_data, size, virtual_size, rva, offset, sf);
+ 
+     return NULL;
+ }
+ 
++Section* build_mage_section(const uint8_t *start_addr, const ElfW(Ehdr) *elf_hdr)
++{
++
++    const ElfW(Shdr) *mage_shdr = get_section_by_name(elf_hdr, SGX_MAGE_SEC_NAME);
++    if (NULL == mage_shdr) {
++        SE_TRACE(SE_TRACE_DEBUG, "NO MAGE section found\n");
++        return NULL;
++    }
++
++    si_flags_t sf = SI_FLAG_REG | SI_FLAG_R;
++    return new Section(
++        GET_PTR(uint8_t, start_addr, mage_shdr->sh_offset),
++        mage_shdr->sh_size, mage_shdr->sh_size, mage_shdr->sh_addr, mage_shdr->sh_offset, sf
++    );
++
++}
++
+ bool build_regular_sections(const uint8_t* start_addr,
+                             std::vector<Section *>& sections,
+                             const Section*& tls_sec,
++                            Section*& mage_sec,
+                             uint64_t& metadata_offset,
+                             uint64_t& metadata_block_size)
+ {
+@@ -520,6 +539,8 @@ bool build_regular_sections(const uint8_t* start_addr,
+     if (get_meta_property(start_addr, elf_hdr, metadata_offset, metadata_block_size) == false)
+         return false;
+ 
++    mage_sec = build_mage_section(start_addr, elf_hdr);
++
+     for (unsigned idx = 0; idx < elf_hdr->e_phnum; ++idx, ++prg_hdr)
+     {
+         Section* sec = NULL;
+@@ -529,7 +550,8 @@ bool build_regular_sections(const uint8_t* start_addr,
+         case PT_LOAD:
+             sec = build_section(GET_PTR(uint8_t, start_addr, prg_hdr->p_offset),
+                                 (uint64_t)prg_hdr->p_filesz, (uint64_t)prg_hdr->p_memsz,
+-                                (uint64_t)prg_hdr->p_vaddr, (uint32_t) prg_hdr->p_flags);
++                                (uint64_t)prg_hdr->p_vaddr, (uint64_t)prg_hdr->p_offset,
++                                (uint32_t) prg_hdr->p_flags);
+             se_trace(SE_TRACE_DEBUG, "LOAD Section: %d\n", section_count++);
+             se_trace(SE_TRACE_DEBUG, "Flags = 0x%016lX\n", (uint64_t)prg_hdr->p_flags);
+             se_trace(SE_TRACE_DEBUG, "VAddr = 0x%016lX\n", (uint64_t)prg_hdr->p_vaddr);
+@@ -548,7 +570,8 @@ bool build_regular_sections(const uint8_t* start_addr,
+ 
+             sec = build_section(GET_PTR(uint8_t, start_addr, prg_hdr->p_offset),
+                                 (uint64_t)prg_hdr->p_filesz, aligned_virtual_size,
+-                                (uint64_t)prg_hdr->p_vaddr, (uint32_t) prg_hdr->p_flags);
++                                (uint64_t)prg_hdr->p_vaddr, (uint64_t)prg_hdr->p_offset,
++                                (uint32_t) prg_hdr->p_flags);
+             se_trace(SE_TRACE_DEBUG, "TLS Section: %d\n", section_count++);
+             se_trace(SE_TRACE_DEBUG, "Flags = 0x%016lX\n", (uint64_t)prg_hdr->p_flags);
+             se_trace(SE_TRACE_DEBUG, "VAddr = 0x%016lX\n", (uint64_t)prg_hdr->p_vaddr);
+@@ -597,7 +620,7 @@ const Section* get_max_rva_section(const std::vector<Section*> sections)
+ 
+ ElfParser::ElfParser (const uint8_t* start_addr, uint64_t len)
+     :m_start_addr(start_addr), m_len(len), m_bin_fmt(BF_UNKNOWN),
+-     m_tls_section(NULL), m_metadata_offset(0), m_metadata_block_size(0)
++     m_tls_section(NULL), m_mage_section(NULL), m_for_sign(false), m_metadata_offset(0), m_metadata_block_size(0)
+ {
+     memset(&m_dyn_info, 0, sizeof(m_dyn_info));
+ }
+@@ -643,7 +666,7 @@ sgx_status_t ElfParser::run_parser()
+         return SGX_ERROR_INVALID_ENCLAVE;
+ 
+     /* build regular sections */
+-    if (build_regular_sections(m_start_addr, m_sections, m_tls_section, m_metadata_offset, m_metadata_block_size))
++    if (build_regular_sections(m_start_addr, m_sections, m_tls_section, m_mage_section, m_metadata_offset, m_metadata_block_size))
+         return SGX_SUCCESS;
+     else
+         return SGX_ERROR_INVALID_ENCLAVE;
+@@ -694,6 +717,22 @@ const Section* ElfParser::get_tls_section() const
+     return m_tls_section;
+ }
+ 
++const Section* ElfParser::get_mage_section() const
++{
++    return m_mage_section;
++}
++
++const Section* ElfParser::get_mage_section_ex() const
++{
++    if (m_for_sign) return NULL;
++    return m_mage_section;
++}
++
++void ElfParser::set_for_sign(bool for_sign)
++{
++    m_for_sign = for_sign;
++}
++
+ uint64_t ElfParser::get_symbol_rva(const char* name) const
+ {
+     std::map<std::string, uint64_t>::const_iterator it = m_sym_table.find(name);
+diff --git a/psw/urts/parser/elfparser.h b/psw/urts/parser/elfparser.h
+index 0d5e86dc..3573ba95 100644
+--- a/psw/urts/parser/elfparser.h
++++ b/psw/urts/parser/elfparser.h
+@@ -62,6 +62,9 @@ public:
+     // It is in fact a `segment' in ELF's view.
+     const std::vector<Section *>& get_sections() const;
+     const Section* get_tls_section() const;
++    const Section* get_mage_section() const;
++    const Section* get_mage_section_ex() const;
++    void set_for_sign(bool for_sign);
+     uint64_t get_symbol_rva(const char* name) const;
+ 
+     bool get_reloc_bitmap(std::vector<uint8_t> &bitmap);
+@@ -101,6 +104,8 @@ private:
+     bin_fmt_t              m_bin_fmt;
+     std::vector<Section *> m_sections;
+     const Section*         m_tls_section;
++    Section*               m_mage_section;
++    bool                   m_for_sign;
+     uint64_t               m_metadata_offset;
+     uint64_t               m_metadata_block_size;/*multiple metadata block size*/
+ 
+diff --git a/psw/urts/parser/section.cpp b/psw/urts/parser/section.cpp
+index d9993ce4..56a8869a 100644
+--- a/psw/urts/parser/section.cpp
++++ b/psw/urts/parser/section.cpp
+@@ -35,8 +35,8 @@
+ #include <stdlib.h>
+ 
+ Section::Section(const uint8_t* start_addr, uint64_t size, uint64_t virt_size,
+-                 uint64_t rva, si_flags_t sf)
+-    :m_start_addr(start_addr), m_raw_data_size(size), m_rva(rva),
++                 uint64_t rva, int64_t offset, si_flags_t sf)
++    :m_start_addr(start_addr), m_raw_data_size(size), m_rva(rva), m_offset(offset),
+      m_virtual_size(virt_size), m_si_flag(sf)
+ {}
+ 
+@@ -59,6 +59,11 @@ uint64_t Section::get_rva(void) const
+     return m_rva;
+ }
+ 
++uint64_t Section::get_offset(void) const
++{
++    return m_offset;
++}
++
+ uint64_t Section::virtual_size(void) const
+ {
+     return m_virtual_size;
+diff --git a/psw/urts/parser/section.h b/psw/urts/parser/section.h
+index 2a81167f..70c4f80a 100644
+--- a/psw/urts/parser/section.h
++++ b/psw/urts/parser/section.h
+@@ -41,13 +41,14 @@ class Section : private Uncopyable
+ {
+ public:
+     Section(const uint8_t* start_addr, uint64_t size, uint64_t virt_size,
+-            uint64_t rva, si_flags_t sf);
++            uint64_t rva, int64_t offset, si_flags_t sf);
+     ~Section();
+ 
+     const uint8_t* raw_data(void) const;
+     uint64_t raw_data_size(void) const;
+ 
+     uint64_t get_rva(void) const;
++    uint64_t get_offset(void) const;
+ 
+     // The virtual size is rounded to align with 1-page.
+     uint64_t virtual_size(void) const;
+@@ -58,6 +59,7 @@ private:
+     const uint8_t*  m_start_addr;
+     uint64_t        m_raw_data_size;
+     uint64_t        m_rva;
++    uint64_t        m_offset;
+     uint64_t        m_virtual_size;
+     si_flags_t      m_si_flag;
+ };
+diff --git a/remake.sh b/remake.sh
+new file mode 100755
+index 00000000..d4e11f42
+--- /dev/null
++++ b/remake.sh
+@@ -0,0 +1,10 @@
++make
++make sdk_install_pkg
++make psw_install_pkg
++cd linux/installer/bin/
++sudo ./sgx_linux_x64_sdk_2.6.100.51363.bin
++source /opt/intel/sgxsdk/environment
++#cd linux/installer/deb
++sudo rm -rf /opt/intel/sgxpsw
++sudo ./sgx_linux_x64_psw_2.6.100.51363.bin 
++#sudo dpkg -i ./libsgx-urts_2.6.100.51363-xenial1_amd64.deb ./libsgx-enclave-common_2.6.100.51363-xenial1_amd64.deb
+diff --git a/sdk/Makefile.opt_lib b/sdk/Makefile.opt_lib
+index 0326ac16..518e6494 100644
+--- a/sdk/Makefile.opt_lib
++++ b/sdk/Makefile.opt_lib
+@@ -41,6 +41,7 @@
+ #        - tprotected_fs: libsgx_tprotected_fs.a
+ #        - tcmalloc:      libsgx_tcmalloc.a
+ #        - sgx_pcl:       libsgx_pcl.a
++#        - sgx_mage:      libsgx_mage.a
+ #  - Untrtusted libraries
+ #        - ukey_exchange: libsgx_ukey_exchange.a
+ #        - uprotected_fs: libsgx_uprotected_fs.a
+@@ -62,7 +63,7 @@ LIBTCXX    := $(BUILD_DIR)/libsgx_tcxx.a
+ LIBTSE     := $(BUILD_DIR)/libsgx_tservice.a
+ 
+ .PHONY: components
+-components: tstdc tcxx tservice trts tcrypto tkey_exchange ukey_exchange tprotected_fs uprotected_fs ptrace sample_crypto libcapable simulation signtool edger8r tcmalloc sgx_pcl sgx_encrypt switchless 
++components: tstdc tcxx tservice trts tcrypto tkey_exchange ukey_exchange tprotected_fs uprotected_fs ptrace sample_crypto libcapable simulation signtool edger8r tcmalloc sgx_pcl sgx_encrypt sgx_mage switchless 
+ 
+ # ---------------------------------------------------
+ #  tstdc
+@@ -199,6 +200,10 @@ tprotected_fs: edger8r
+ .PHONY: sgx_pcl
+ sgx_pcl:
+ 	$(MAKE) -C protected_code_loader
++
++.PHONY: sgx_mage
++sgx_mage:
++	$(MAKE) -C mage/
+ # ---------------------------------------------------
+ #  Untrusted libraries
+ # ---------------------------------------------------
+@@ -285,6 +290,7 @@ clean:
+ 	$(MAKE) -C protected_code_loader               clean
+ 	$(MAKE) -C encrypt_enclave                     clean
+ 	$(MAKE) -C switchless/                         clean
++	$(MAKE) -C mage/                               clean
+ 	@$(RM) $(LIBTLIBC) $(LIBTCXX) $(LIBTSE)
+ 	@$(RM) $(BUILD_DIR)/libc++_Changes_SGX.txt
+ 
+diff --git a/sdk/Makefile.source b/sdk/Makefile.source
+index c68cdc98..ae612802 100644
+--- a/sdk/Makefile.source
++++ b/sdk/Makefile.source
+@@ -41,6 +41,7 @@
+ #        - tprotected_fs: libsgx_tprotected_fs.a
+ #        - tcmalloc:      libsgx_tcmalloc.a
+ #        - sgx_pcl:       libsgx_pcl.a
++#        - sgx_mage:      libsgx_mage.a
+ #  - Untrtusted libraries
+ #        - ukey_exchange: libsgx_ukey_exchange.a
+ #        - uprotected_fs: libsgx_uprotected_fs.a
+@@ -62,7 +63,7 @@ LIBTCXX    := $(BUILD_DIR)/libsgx_tcxx.a
+ LIBTSE     := $(BUILD_DIR)/libsgx_tservice.a
+ 
+ .PHONY: components
+-components: tstdc tcxx tservice trts tcrypto tkey_exchange ukey_exchange tprotected_fs uprotected_fs ptrace sample_crypto libcapable simulation signtool edger8r tcmalloc sgx_pcl sgx_encrypt switchless
++components: tstdc tcxx tservice trts tcrypto tkey_exchange ukey_exchange tprotected_fs uprotected_fs ptrace sample_crypto libcapable simulation signtool edger8r tcmalloc sgx_pcl sgx_encrypt sgx_mage switchless
+ 
+ # ---------------------------------------------------
+ #  tstdc
+@@ -193,6 +194,10 @@ tprotected_fs: edger8r
+ .PHONY: sgx_pcl
+ sgx_pcl:
+ 	$(MAKE) -C protected_code_loader
++
++.PHONY: sgx_mage
++sgx_mage:
++	$(MAKE) -C mage/
+ # ---------------------------------------------------
+ #  Untrusted libraries
+ # ---------------------------------------------------
+@@ -280,5 +285,6 @@ clean:
+ 	$(MAKE) -C protected_code_loader               clean
+ 	$(MAKE) -C encrypt_enclave                     clean
+ 	$(MAKE) -C switchless/                         clean
++	$(MAKE) -C mage/                               clean
+ 	@$(RM) $(LIBTLIBC) $(LIBTCXX) $(LIBTSE)
+ 	@$(RM) $(BUILD_DIR)/libc++_Changes_SGX.txt
+diff --git a/sdk/mage/Makefile b/sdk/mage/Makefile
+new file mode 100644
+index 00000000..9d89df82
+--- /dev/null
++++ b/sdk/mage/Makefile
+@@ -0,0 +1,64 @@
++#
++# Copyright (C) 2011-2019 Intel Corporation. All rights reserved.
++#
++# Redistribution and use in source and binary forms, with or without
++# modification, are permitted provided that the following conditions
++# are met:
++#
++#   * Redistributions of source code must retain the above copyright
++#     notice, this list of conditions and the following disclaimer.
++#   * Redistributions in binary form must reproduce the above copyright
++#     notice, this list of conditions and the following disclaimer in
++#     the documentation and/or other materials provided with the
++#     distribution.
++#   * Neither the name of Intel Corporation nor the names of its
++#     contributors may be used to endorse or promote products derived
++#     from this software without specific prior written permission.
++#
++# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++# LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
++# A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
++# OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
++# SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
++# LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
++# DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
++# THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++# (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++#
++#
++
++include ../../buildenv.mk
++
++CXXFLAGS += $(ENCLAVE_CXXFLAGS) -Werror -fno-exceptions -fno-rtti
++
++CPPFLAGS := -I$(COMMON_DIR)/inc/internal \
++            -I$(COMMON_DIR)/inc          \
++            -I$(COMMON_DIR)/inc/tlibc    \
++            -I$(COMMON_DIR)/../sdk/trts  \
++            -I$(LINUX_PSW_DIR)
++
++OBJ := sgx_mage.o
++
++LIBMAGE := libsgx_mage.a
++
++.PHONY:all
++all: $(LIBMAGE) | $(BUILD_DIR)
++	@$(CP) $^ $|
++
++$(LIBMAGE): $(OBJ)
++	$(AR) rcs $@ $^
++
++$(OBJ): %.o: %.cpp
++	$(CXX) -c $(CXXFLAGS) $(CPPFLAGS) $< -o $@
++
++.PHONY: clean
++clean:
++	@$(RM) *.o *.a
++
++.PHONY: rebuild
++rebuild: 
++	$(MAKE) clean
++	$(MAKE) all
++
+diff --git a/sdk/mage/sgx_mage.cpp b/sdk/mage/sgx_mage.cpp
+new file mode 100644
+index 00000000..12757c59
+--- /dev/null
++++ b/sdk/mage/sgx_mage.cpp
+@@ -0,0 +1,115 @@
++
++#include "string.h"
++#include "sgx_tcrypto.h"
++#include "sgx_mage.h"
++
++#define DATA_BLOCK_SIZE 64
++#define SIZE_NAMED_VALUE 8
++#define SE_PAGE_SIZE 0x1000
++
++#define HANDLE_SIZE_OFFSET 152
++#define HANDLE_HASH_OFFSET 168
++#define SHA256_DIGEST_SIZE 32
++
++const uint8_t __attribute__((section(SGX_MAGE_SEC_NAME))) sgx_mage_sec_buf[SGX_MAGE_SEC_SIZE] __attribute__((aligned (SE_PAGE_SIZE))) = {};
++
++uint64_t sgx_mage_get_size()
++{
++    sgx_mage_t* mage_hdr = (sgx_mage_t*)sgx_mage_sec_buf;
++    if (mage_hdr->size * sizeof(sgx_mage_entry_t) + sizeof(sgx_mage_t) > SGX_MAGE_SEC_SIZE) {
++        return 0;
++    }
++    return mage_hdr->size;
++}
++
++sgx_status_t sgx_mage_derive_measurement(uint64_t mage_idx, sgx_measurement_t *mr)
++{
++    sgx_status_t ret = SGX_SUCCESS;
++
++    sgx_mage_t* mage_hdr = (sgx_mage_t*)sgx_mage_sec_buf;
++    if (mage_hdr->size * sizeof(sgx_mage_entry_t) + sizeof(sgx_mage_t) > SGX_MAGE_SEC_SIZE || mage_hdr->size <= mage_idx || mr == NULL) {
++        return SGX_ERROR_UNEXPECTED;
++    }
++
++    sgx_mage_entry_t *mage = mage_hdr->entries + mage_idx;
++
++    sgx_sha_state_handle_t sha_handle = NULL;
++    if(sgx_sha256_init(&sha_handle) != SGX_SUCCESS)
++    {
++        return SGX_ERROR_UNEXPECTED;
++    }
++
++    memcpy(reinterpret_cast<uint8_t*>(sha_handle) + HANDLE_HASH_OFFSET, mage->digest, SHA256_DIGEST_SIZE);
++    memcpy(reinterpret_cast<uint8_t*>(sha_handle) + HANDLE_SIZE_OFFSET, &mage->size, sizeof(mage->size));
++
++    uint64_t page_offset = mage->offset;
++    uint8_t* source = reinterpret_cast<uint8_t*>(reinterpret_cast<uint64_t>(sgx_mage_sec_buf));
++    uint8_t* mage_sec_end_addr = source + SGX_MAGE_SEC_SIZE;
++
++    while (source < mage_sec_end_addr) {
++        uint8_t eadd_val[SIZE_NAMED_VALUE] = "EADD\0\0\0";
++        uint8_t sinfo[64] = {0x01, 0x02};
++
++        uint8_t data_block[DATA_BLOCK_SIZE];
++        size_t db_offset = 0;
++        memset(data_block, 0, DATA_BLOCK_SIZE);
++        memcpy(data_block, eadd_val, SIZE_NAMED_VALUE);
++        db_offset += SIZE_NAMED_VALUE;
++        memcpy(data_block+db_offset, &page_offset, sizeof(page_offset));
++        db_offset += sizeof(page_offset);
++        memcpy(data_block+db_offset, &sinfo, sizeof(data_block)-db_offset);
++
++        if(sgx_sha256_update(data_block, DATA_BLOCK_SIZE, sha_handle) != SGX_SUCCESS)
++        {
++            ret = SGX_ERROR_UNEXPECTED;
++            goto CLEANUP;
++        }
++
++        uint8_t eextend_val[SIZE_NAMED_VALUE] = "EEXTEND";
++
++        #define EEXTEND_TIME  4
++        for(int i = 0; i < SE_PAGE_SIZE; i += (DATA_BLOCK_SIZE * EEXTEND_TIME))
++        {
++            db_offset = 0;
++            memset(data_block, 0, DATA_BLOCK_SIZE);
++            memcpy(data_block, eextend_val, SIZE_NAMED_VALUE);
++            db_offset += SIZE_NAMED_VALUE;
++            memcpy(data_block+db_offset, &page_offset, sizeof(page_offset));
++            
++            if(sgx_sha256_update(data_block, DATA_BLOCK_SIZE, sha_handle) != SGX_SUCCESS)
++            {
++                ret = SGX_ERROR_UNEXPECTED;
++                goto CLEANUP;
++            }
++
++            for(int j = 0; j < EEXTEND_TIME; j++)
++            {
++                memcpy(data_block, source, DATA_BLOCK_SIZE);
++
++                if(sgx_sha256_update(data_block, DATA_BLOCK_SIZE, sha_handle) != SGX_SUCCESS)
++                {
++                    ret = SGX_ERROR_UNEXPECTED;
++                    goto CLEANUP;
++                }
++
++                source += DATA_BLOCK_SIZE;
++                page_offset += DATA_BLOCK_SIZE;
++            }
++        }
++    }
++
++    if(sgx_sha256_get_hash(sha_handle, &mr->m) != SGX_SUCCESS)
++    {
++        ret = SGX_ERROR_UNEXPECTED;
++        goto CLEANUP;
++    }
++
++CLEANUP:
++    sgx_sha256_close(sha_handle);
++    return ret;
++}
++
++uint8_t* get_sgx_mage_sec_buf_addr()
++{
++    return reinterpret_cast<uint8_t*>(reinterpret_cast<uint64_t>(sgx_mage_sec_buf));
++}
+\ No newline at end of file
+diff --git a/sdk/sign_tool/SignTool/enclave_creator_sign.cpp b/sdk/sign_tool/SignTool/enclave_creator_sign.cpp
+index 33073854..aa7e10e0 100644
+--- a/sdk/sign_tool/SignTool/enclave_creator_sign.cpp
++++ b/sdk/sign_tool/SignTool/enclave_creator_sign.cpp
+@@ -61,6 +61,7 @@ EnclaveCreatorST::EnclaveCreatorST()
+     m_ctx = NULL;
+     m_eid = EID;
+     m_quota = 0;
++    memset(&m_mage, 0, sizeof(m_mage));
+ }
+ 
+ EnclaveCreatorST::~EnclaveCreatorST()
+@@ -107,6 +108,7 @@ int EnclaveCreatorST::create_enclave(secs_t *secs, sgx_enclave_id_t *enclave_id,
+         se_trace(SE_TRACE_DEBUG, "ERROR - EVP_DigestUpdate: %s.\n", ERR_error_string(ERR_get_error(), NULL));
+         return SGX_ERROR_UNEXPECTED;
+     }
++    m_mage.size += DATA_BLOCK_SIZE;
+ 
+     *enclave_id = m_eid;
+     *start_addr = secs->base;
+@@ -158,6 +160,7 @@ int EnclaveCreatorST::add_enclave_page(sgx_enclave_id_t enclave_id, void *src, u
+         se_trace(SE_TRACE_DEBUG, "ERROR - EVP_digestUpdate: %s.\n", ERR_error_string(ERR_get_error(), NULL));
+         return SGX_ERROR_UNEXPECTED;
+     }
++    m_mage.size += DATA_BLOCK_SIZE;
+ 
+     /* If the page need to eextend, do eextend. */
+     if((attr & ADD_EXTEND_PAGE) == ADD_EXTEND_PAGE)
+@@ -178,6 +181,7 @@ int EnclaveCreatorST::add_enclave_page(sgx_enclave_id_t enclave_id, void *src, u
+                 se_trace(SE_TRACE_DEBUG, "ERROR - EVP_digestUpdate: %s.\n", ERR_error_string(ERR_get_error(), NULL));
+                 return SGX_ERROR_UNEXPECTED;
+             }
++            m_mage.size += DATA_BLOCK_SIZE;
+ 
+             for(int j = 0; j < EEXTEND_TIME; j++)
+             {
+@@ -187,6 +191,7 @@ int EnclaveCreatorST::add_enclave_page(sgx_enclave_id_t enclave_id, void *src, u
+                     se_trace(SE_TRACE_DEBUG, "ERROR - EVP_digestUpdate: %s.\n", ERR_error_string(ERR_get_error(), NULL));
+                     return SGX_ERROR_UNEXPECTED;
+                 }
++                m_mage.size += DATA_BLOCK_SIZE;
+                 pdata += DATA_BLOCK_SIZE;
+                 page_offset += DATA_BLOCK_SIZE;
+             }
+@@ -202,6 +207,8 @@ int EnclaveCreatorST::init_enclave(sgx_enclave_id_t enclave_id, enclave_css_t *e
+     assert(m_ctx != NULL);
+     UNUSED(enclave_id), UNUSED(enclave_css), UNUSED(lc), UNUSED(prd_css_file);
+ 
++    memcpy_s(m_mage.digest, SGX_HASH_SIZE, reinterpret_cast<uint8_t*>(m_ctx->md_data), SGX_HASH_SIZE);
++    
+     uint8_t temp_hash[SGX_HASH_SIZE];
+     memset(temp_hash, 0, SGX_HASH_SIZE);
+     unsigned int hash_len;
+@@ -272,7 +279,7 @@ bool EnclaveCreatorST::is_in_kernel_driver()
+     return false;
+ }
+ 
+-int EnclaveCreatorST::get_enclave_info(uint8_t *hash, int size, uint64_t *quota)
++int EnclaveCreatorST::get_enclave_info(uint8_t *hash, int size, uint64_t *quota, sgx_mage_entry_t *mage_t)
+ {
+     if(hash == NULL || size != SGX_HASH_SIZE || m_hash_valid_flag == false)
+     {
+@@ -284,6 +291,11 @@ int EnclaveCreatorST::get_enclave_info(uint8_t *hash, int size, uint64_t *quota)
+         memcpy_s(hash, size, m_enclave_hash, SGX_HASH_SIZE);
+     }
+     *quota = m_quota;
++    if (mage_t == NULL) {
++        se_trace(SE_TRACE_DEBUG, "ERROR: something went wrong in the function get_enclave_hash().\n");
++    } else {
++        memcpy_s(mage_t, sizeof(m_mage), &m_mage, sizeof(m_mage));
++    }
+     return SGX_SUCCESS;
+ }
+ 
+diff --git a/sdk/sign_tool/SignTool/enclave_creator_sign.h b/sdk/sign_tool/SignTool/enclave_creator_sign.h
+index 57ffe2e8..624096f7 100644
+--- a/sdk/sign_tool/SignTool/enclave_creator_sign.h
++++ b/sdk/sign_tool/SignTool/enclave_creator_sign.h
+@@ -37,8 +37,38 @@
+ 
+ #include "enclave_creator.h"
+ #include "sgx_eid.h"
++#include "sgx_mage.h"
+ 
+ #define SIZE_NAMED_VALUE 8
++struct evp_md_ctx_st 
++// {
++//     const EVP_MD *reqdigest;    /* The original requested digest */
++//     const EVP_MD *digest;
++//     ENGINE *engine;             /* functional reference if 'digest' is
++//                                  * ENGINE-provided */
++//     unsigned long flags;
++//     void *md_data;
++//      Public key context for sign/verify 
++//     EVP_PKEY_CTX *pctx;
++//     /* Update function: usually copied from EVP_MD */
++//     int (*update) (EVP_MD_CTX *ctx, const void *data, size_t count);
++
++//     /* Provider ctx */
++//     void *provctx;
++//     EVP_MD *fetched_digest;
++// } /* EVP_MD_CTX */ ;
++// struct env_md_ctx_st 
++{
++    const EVP_MD *digest;
++    ENGINE *engine;             /* functional reference if 'digest' is
++                                 * ENGINE-provided */
++    unsigned long flags;
++    void *md_data;
++    /* Public key context for sign/verify */
++    EVP_PKEY_CTX *pctx;
++    /* Update function: usually copied from EVP_MD */
++    int (*update) (EVP_MD_CTX *ctx, const void *data, size_t count);
++} /* EVP_MD_CTX */ ;
+ 
+ class EnclaveCreatorST : public EnclaveCreator
+ {
+@@ -56,7 +86,7 @@ public:
+     bool is_EDMM_supported(sgx_enclave_id_t enclave_id);
+     bool is_driver_compatible();
+     bool is_in_kernel_driver();
+-    int get_enclave_info(uint8_t *hash, int size, uint64_t *quota);
++    int get_enclave_info(uint8_t *hash, int size, uint64_t *quota, sgx_mage_entry_t *mage_t);
+     int emodpr(uint64_t addr, uint64_t size, uint64_t flag);
+     int mktcs(uint64_t tcs_addr);
+     int trim_range(uint64_t fromaddr, uint64_t toaddr);
+@@ -68,6 +98,7 @@ private:
+     bool m_hash_valid_flag;
+     sgx_enclave_id_t m_eid;
+     uint64_t m_quota;
++    sgx_mage_entry_t m_mage;
+ };
+ 
+ #endif
+diff --git a/sdk/sign_tool/SignTool/parse_key_file.cpp b/sdk/sign_tool/SignTool/parse_key_file.cpp
+index 08f16da4..42d9c7d7 100644
+--- a/sdk/sign_tool/SignTool/parse_key_file.cpp
++++ b/sdk/sign_tool/SignTool/parse_key_file.cpp
+@@ -86,7 +86,7 @@ bool parse_key_file(int mode, const char *key_path, RSA **prsa, int *pkey_type)
+     int key_type = UNIDENTIFIABLE_KEY;
+     RSA *rsa = NULL;
+ 
+-    if(mode == SIGN)
++    if(mode == SIGN || mode == SIGNMAGE || mode == GENMAGE)
+     {
+         rsa = PEM_read_RSAPrivateKey(fp, NULL, NULL, NULL);
+         fclose(fp);
+diff --git a/sdk/sign_tool/SignTool/sign_tool.cpp b/sdk/sign_tool/SignTool/sign_tool.cpp
+index 2032b897..f4fe7835 100644
+--- a/sdk/sign_tool/SignTool/sign_tool.cpp
++++ b/sdk/sign_tool/SignTool/sign_tool.cpp
+@@ -64,6 +64,7 @@
+ #include "parserfactory.h"
+ #include "elf_helper.h"
+ #include "crypto_wrapper.h"
++#include "sgx_mage.h"
+ 
+ #include <unistd.h>
+ 
+@@ -94,7 +95,9 @@ typedef enum _file_path_t
+     SIG,
+     UNSIGNED,
+     DUMPFILE,
+-    CSSFILE
++    CSSFILE,
++    MAGEIN,
++    MAGEOUT
+ } file_path_t;
+ 
+ 
+@@ -142,7 +145,7 @@ static bool get_enclave_info(BinParser *parser, bin_fmt_t *bf, uint64_t * meta_o
+ // measure_enclave():
+ //    1. Get the enclave hash by loading enclave
+ //    2. Get the enclave info - metadata offset and enclave file format
+-static bool measure_enclave(uint8_t *hash, const char *dllpath, const xml_parameter_t *parameter, uint32_t ignore_error_bits, metadata_t *metadata, uint64_t *meta_offset)
++static bool measure_enclave(uint8_t *hash, const char *dllpath, const xml_parameter_t *parameter, uint32_t ignore_error_bits, metadata_t *metadata, uint64_t *meta_offset, uint64_t &mage_rva, uint64_t &mage_offset, uint64_t &mage_size, sgx_mage_entry_t * mage_t = NULL, bool for_sign = false)
+ {
+     assert(hash && dllpath && metadata && meta_offset);
+     bool res = false;
+@@ -175,6 +178,13 @@ static bool measure_enclave(uint8_t *hash, const char *dllpath, const xml_parame
+         close_handle(fh);
+         return false;
+     }
++    const Section* mage_section = parser->get_mage_section();
++    if (mage_section != NULL) {
++        mage_rva = mage_section->get_rva();
++        mage_offset = mage_section->get_offset();
++        mage_size = mage_section->virtual_size();
++    }
++    parser->set_for_sign(for_sign);
+     if(parser->has_init_section() && IGNORE_INIT_SEC_ERROR(ignore_error_bits) == false)
+     {
+         se_trace(SE_TRACE_ERROR, INIT_SEC_ERROR);
+@@ -231,7 +241,7 @@ static bool measure_enclave(uint8_t *hash, const char *dllpath, const xml_parame
+         res = false;
+         break;
+     case SGX_SUCCESS:
+-        ret = dynamic_cast<EnclaveCreatorST*>(get_enclave_creator())->get_enclave_info(hash, SGX_HASH_SIZE, &quota);
++        ret = dynamic_cast<EnclaveCreatorST*>(get_enclave_creator())->get_enclave_info(hash, SGX_HASH_SIZE, &quota, mage_t);
+         if(ret != SGX_SUCCESS)
+         {
+             res = false;
+@@ -584,7 +594,9 @@ static bool cmdline_parse(unsigned int argc, char *argv[], int *mode, const char
+         {"-sig", NULL, PAR_INVALID},
+         {"-unsigned", NULL, PAR_INVALID},
+         {"-dumpfile", NULL, PAR_OPTIONAL},
+-        {"-cssfile", NULL, PAR_OPTIONAL}};
++        {"-cssfile", NULL, PAR_OPTIONAL},
++        {"-magein", NULL, PAR_INVALID},
++        {"-mageout", NULL, PAR_INVALID}};
+     param_struct_t params_gendata[] = {
+         {"-enclave", NULL, PAR_REQUIRED},
+         {"-config", NULL, PAR_OPTIONAL},
+@@ -593,7 +605,9 @@ static bool cmdline_parse(unsigned int argc, char *argv[], int *mode, const char
+         {"-sig", NULL, PAR_INVALID},
+         {"-unsigned", NULL, PAR_INVALID},
+         {"-dumpfile", NULL, PAR_INVALID},
+-        {"-cssfile", NULL, PAR_INVALID}};
++        {"-cssfile", NULL, PAR_INVALID},
++        {"-magein", NULL, PAR_INVALID},
++        {"-mageout", NULL, PAR_INVALID}};
+     param_struct_t params_catsig[] = {
+         {"-enclave", NULL, PAR_REQUIRED},
+         {"-config", NULL, PAR_OPTIONAL},
+@@ -602,7 +616,9 @@ static bool cmdline_parse(unsigned int argc, char *argv[], int *mode, const char
+         {"-sig", NULL, PAR_REQUIRED},
+         {"-unsigned", NULL, PAR_REQUIRED},
+         {"-dumpfile", NULL, PAR_OPTIONAL},
+-        {"-cssfile", NULL, PAR_OPTIONAL}};
++        {"-cssfile", NULL, PAR_OPTIONAL},
++        {"-magein", NULL, PAR_INVALID},
++        {"-mageout", NULL, PAR_INVALID}};
+     param_struct_t params_dump[] = {
+         {"-enclave", NULL, PAR_REQUIRED},
+         {"-config", NULL, PAR_INVALID},
+@@ -611,11 +627,35 @@ static bool cmdline_parse(unsigned int argc, char *argv[], int *mode, const char
+         {"-sig", NULL, PAR_INVALID},
+         {"-unsigned", NULL, PAR_INVALID},
+         {"-dumpfile", NULL, PAR_REQUIRED},
+-        {"-cssfile", NULL, PAR_OPTIONAL}};
++        {"-cssfile", NULL, PAR_OPTIONAL},
++        {"-magein", NULL, PAR_INVALID},
++        {"-mageout", NULL, PAR_INVALID}};
++    param_struct_t params_genmage[] = {
++        {"-enclave", NULL, PAR_REQUIRED},
++        {"-config", NULL, PAR_OPTIONAL},
++        {"-key", NULL, PAR_REQUIRED},
++        {"-out", NULL, PAR_REQUIRED},
++        {"-sig", NULL, PAR_INVALID},
++        {"-unsigned", NULL, PAR_INVALID},
++        {"-dumpfile", NULL, PAR_OPTIONAL},
++        {"-cssfile", NULL, PAR_OPTIONAL},
++        {"-magein", NULL, PAR_INVALID},
++        {"-mageout", NULL, PAR_REQUIRED}};
++    param_struct_t params_signmage[] = {
++        {"-enclave", NULL, PAR_REQUIRED},
++        {"-config", NULL, PAR_OPTIONAL},
++        {"-key", NULL, PAR_REQUIRED},
++        {"-out", NULL, PAR_REQUIRED},
++        {"-sig", NULL, PAR_INVALID},
++        {"-unsigned", NULL, PAR_INVALID},
++        {"-dumpfile", NULL, PAR_OPTIONAL},
++        {"-cssfile", NULL, PAR_OPTIONAL},
++        {"-magein", NULL, PAR_REQUIRED},
++        {"-mageout", NULL, PAR_INVALID}};
+ 
+ 
+-    const char *mode_m[] ={"sign", "gendata","catsig", "dump"};
+-    param_struct_t *params[] = {params_sign, params_gendata, params_catsig, params_dump};
++    const char *mode_m[] ={"sign", "gendata","catsig", "dump", "genmage", "signmage"};
++    param_struct_t *params[] = {params_sign, params_gendata, params_catsig, params_dump, params_genmage, params_signmage};
+     unsigned int tempidx=0;
+     for(; tempidx<sizeof(mode_m)/sizeof(mode_m[0]); tempidx++)
+     {
+@@ -735,6 +775,7 @@ static bool generate_output(int mode, int ktype, const uint8_t *enclave_hash, co
+     switch(mode)
+     {
+     case SIGN:
++    case SIGNMAGE:
+         {
+             if(ktype != PRIVATE_KEY || !rsa)
+             {
+@@ -1266,7 +1307,7 @@ int main(int argc, char* argv[])
+                                    {"ISVEXTPRODID_H", ISVEXTPRODID_MAX,  0,              0,                   0},
+                                    {"ISVEXTPRODID_L", ISVEXTPRODID_MAX,  0,              0,                   0}};
+ 
+-    const char *path[8] = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
++    const char *path[10] = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
+     uint8_t enclave_hash[SGX_HASH_SIZE] = {0};
+     uint8_t metadata_raw[METADATA_SIZE];
+     metadata_t *metadata = (metadata_t*)metadata_raw;
+@@ -1274,6 +1315,9 @@ int main(int argc, char* argv[])
+     int key_type = UNIDENTIFIABLE_KEY; //indicate the type of the input key file
+     size_t parameter_count = sizeof(parameter)/sizeof(parameter[0]);
+     uint64_t meta_offset = 0;
++    uint64_t mage_rva = 0;
++    uint64_t mage_offset = 0;
++    uint64_t mage_size = 0;
+     uint32_t ignore_error_bits = 0;
+     RSA *rsa = NULL;
+     memset(&metadata_raw, 0, sizeof(metadata_raw));
+@@ -1322,25 +1366,100 @@ int main(int argc, char* argv[])
+     {
+         goto clear_return;
+     }
++
++    if(mode == GENMAGE) {
++        sgx_mage_entry_t mage_t;
++        if(measure_enclave(enclave_hash, path[DLL], parameter, ignore_error_bits, metadata, &meta_offset, mage_rva, mage_offset, mage_size, &mage_t, true) == false)
++        {
++            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
++            goto clear_return;
++        }
++        mage_t.offset = mage_rva;
++        for (uint64_t i = 0; i < sizeof(mage_t); i++) printf("%02x", reinterpret_cast<uint8_t*>(&mage_t)[i]);
++        printf("\n Writing to file %s .\n", path[MAGEOUT]);
++        if(write_data_to_file(path[MAGEOUT], std::ios::binary|std::ios::out|std::ios::app, reinterpret_cast<uint8_t*>(&mage_t), sizeof(mage_t), 0) == false)
++        {
++            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
++            goto clear_return;
++        }
++        se_trace(SE_TRACE_ERROR, SUCCESS_EXIT);
++        res = 0;
++        goto clear_return;
++    }
++    
+     if(copy_file(path[DLL], path[OUTPUT]) == false)
+     {
+         se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
+         goto clear_return;
+     }
++    if (mode == SIGNMAGE) {
++        printf("\n reading size from file %s .\n", path[MAGEIN]);
++        uint64_t magein_size = get_file_size(path[MAGEIN]);
++        uint64_t magein_t_size = magein_size + sizeof(sgx_mage_t);
++        if (magein_size % sizeof(sgx_mage_entry_t) != 0 || magein_t_size > SGX_MAGE_SEC_SIZE) {
++            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
++            goto clear_return;
++        }
++
++        printf("\n read size %lu from file %s .\n", magein_size, path[MAGEIN]);
++        sgx_mage_t *magein_t = (sgx_mage_t *)malloc(magein_t_size);
++        if (magein_t == NULL) {
++            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
++            goto clear_return;
++        }
++
++        printf("\n reading %lu from file %s .\n", magein_t_size, path[MAGEIN]);
++        magein_t->size = magein_size / sizeof(sgx_mage_entry_t);
++        if(read_file_to_buf(path[MAGEIN], (uint8_t*)magein_t->entries, magein_size) == false)
++        {
++            se_trace(SE_TRACE_ERROR, READ_FILE_ERROR, path[UNSIGNED]);
++            delete [] magein_t;
++            goto clear_return;
++        }
++        printf("\n read %lu entires %lu size from file %s .\n", magein_t->size, magein_t_size, path[MAGEIN]);
++        
++        if(measure_enclave(enclave_hash, path[OUTPUT], parameter, ignore_error_bits, metadata, &meta_offset, mage_rva, mage_offset, mage_size, NULL, true) == false)
++        {
++            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
++            goto clear_return;
++        }
++
++        if(write_data_to_file(path[OUTPUT], std::ios::in | std::ios::binary| std::ios::out, reinterpret_cast<uint8_t*>(magein_t), magein_t_size, mage_offset) == false)
++        {
++            se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
++            goto clear_return;
++        }
++        for (uint64_t i = 0; i < magein_t_size; i++) printf("%02x", reinterpret_cast<uint8_t*>(magein_t)[i]);
++        printf("\n Writing %lu to %s @ %lx .\n", magein_t_size, path[OUTPUT], mage_offset);
++        // verify wriiten mage
++        uint8_t *magein_written_t = (uint8_t *)malloc(magein_t_size);
++        if(read_file_to_buf(path[OUTPUT], magein_written_t, magein_t_size, mage_offset) == false)
++        {
++            se_trace(SE_TRACE_ERROR, READ_FILE_ERROR, path[UNSIGNED]);
++            delete [] magein_written_t;
++            goto clear_return;
++        }
++        for (uint64_t i = 0; i < magein_t_size; i++) printf("%02x", magein_written_t[i]);
++        printf("\n Reading %lu from %s @ %lx .\n", magein_t_size, path[OUTPUT], mage_offset);
++        
++        
++    }
+ 
+-    if(measure_enclave(enclave_hash, path[OUTPUT], parameter, ignore_error_bits, metadata, &meta_offset) == false)
++    if(measure_enclave(enclave_hash, path[OUTPUT], parameter, ignore_error_bits, metadata, &meta_offset, mage_rva, mage_offset, mage_size) == false)
+     {
+         se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
++        se_trace(SE_TRACE_ERROR, "measure_enclave\n");
+         goto clear_return;
+     }
+     if((generate_output(mode, key_type, enclave_hash, rsa, metadata, path)) == false)
+     {
+         se_trace(SE_TRACE_ERROR, OVERALL_ERROR);
++        se_trace(SE_TRACE_ERROR, "generate_output\n");
+         goto clear_return;
+     }
+ 
+     //to verify
+-    if(mode == SIGN || mode == CATSIG)
++    if(mode == SIGN || mode == CATSIG || mode == SIGNMAGE)
+     {
+         if(verify_signature(rsa, &(metadata->enclave_css)) == false)
+         {
+diff --git a/sdk/sign_tool/SignTool/util_st.cpp b/sdk/sign_tool/SignTool/util_st.cpp
+index 74e716bb..dcaa64b7 100644
+--- a/sdk/sign_tool/SignTool/util_st.cpp
++++ b/sdk/sign_tool/SignTool/util_st.cpp
+@@ -69,7 +69,7 @@ extern "C" size_t get_file_size(const char *filename)
+     return size;  
+ }
+ 
+-extern "C" bool read_file_to_buf(const char *filename, uint8_t *buf, size_t bsize)
++extern "C" bool read_file_to_buf(const char *filename, uint8_t *buf, size_t bsize, long offset)
+ {
+     if(filename == NULL || buf == NULL || bsize == 0)
+         return false;
+@@ -79,6 +79,7 @@ extern "C" bool read_file_to_buf(const char *filename, uint8_t *buf, size_t bsiz
+         se_trace(SE_TRACE_ERROR, OPEN_FILE_ERROR, filename);
+         return false;
+     }
++    ifs.seekg(offset, std::ios::beg);
+     ifs.read(reinterpret_cast<char *> (buf), bsize);
+     if(ifs.fail())
+     {
+diff --git a/sdk/sign_tool/SignTool/util_st.h b/sdk/sign_tool/SignTool/util_st.h
+index dcd6e89e..c4bf545c 100644
+--- a/sdk/sign_tool/SignTool/util_st.h
++++ b/sdk/sign_tool/SignTool/util_st.h
+@@ -45,6 +45,8 @@
+     "   catsig                  Generate the signed enclave with the input signature file, the\n"\
+     "                           public key and the enclave signing material\n"\
+     "   dump                    Dump metadata information for a signed enclave file\n"\
++    "   genmage                 Generate enclave material for mutual attestation\n"\
++    "   signmage                Sign enclave with mutual attestation\n"\
+     "Options:\n"\
+     "   -enclave                Specify the enclave file to be signed or already signed\n"\
+     "                           It is a required option for the four commands\n"\
+@@ -60,6 +62,8 @@
+     "   -dumpfile               Specify a file to dump metadata information (text format)\n" \
+     "                           It is a required option for \"dump\"\n" \
+     "   -cssfile                Specify a file to dump the enclave SIGSTRUCT information (binary format)\n" \
++    "   -magein                 Specify a file to include in mutual attestation\n" \
++    "   -mageout                Specify a file to output the enclave's metadata for mutual attestation\n" \
+     "   -ignore-rel-error       By default, sgx_sign provides an error for enclaves with\n" \
+     "                           text relocations. You can ignore the error and continue signing\n" \
+     "                           by providing this option. But it is recommended you eliminate the\n" \
+@@ -156,7 +160,9 @@ typedef enum _command_mode_t
+     SIGN = 0,
+     GENDATA,
+     CATSIG,
+-    DUMP
++    DUMP,
++    GENMAGE,
++    SIGNMAGE
+ } command_mode_t;
+ 
+ 
+@@ -165,7 +171,7 @@ extern "C" {
+ #endif
+ 
+ size_t get_file_size(const char *filename);
+-bool read_file_to_buf(const char *filename, uint8_t *buffer, size_t bsize);
++bool read_file_to_buf(const char *filename, uint8_t *buffer, size_t bsize, long offset = 0);
+ bool write_data_to_file(const char *filename, std::ios_base::openmode mode, uint8_t *buf, size_t bsize, long offset = 0);
+ bool copy_file(const char *source_path, const char *dest_path);
+ 

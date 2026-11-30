@@ -1,0 +1,708 @@
+make[1]: Entering directory '/data1/cjh/gaze_artifact/sgx/SampleCode/SampleEnclave'
+GEN  =>  App/Enclave_u.h
+CC   <=  App/Enclave_u.c
+App/App.cpp: In function ‘int main(int, char**)’:
+App/App.cpp:213:14: warning: variable ‘start’ set but not used [-Wunused-but-set-variable]
+  213 |         auto start = std::chrono::high_resolution_clock::now();
+      |              ^~~~~
+CXX  <=  App/App.cpp
+CXX  <=  App/Edger8rSyntax/Arrays.cpp
+CXX  <=  App/Edger8rSyntax/Functions.cpp
+CXX  <=  App/Edger8rSyntax/Pointers.cpp
+CXX  <=  App/Edger8rSyntax/Types.cpp
+CXX  <=  App/TrustedLibrary/Libc.cpp
+CXX  <=  App/TrustedLibrary/Libcxx.cpp
+CXX  <=  App/TrustedLibrary/Thread.cpp
+LINK =>  app
+GEN  =>  Enclave/Enclave_t.h
+CC   <=  Enclave/Enclave_t.c
+CXX  <=  Enclave/Edger8rSyntax/Arrays.cpp
+CXX  <=  Enclave/Edger8rSyntax/Functions.cpp
+CXX  <=  Enclave/Edger8rSyntax/Pointers.cpp
+CXX  <=  Enclave/Edger8rSyntax/Types.cpp
+In file included from Enclave/Enclave.cpp:38:
+/data1/cjh/gaze_artifact/sgx/common/inc/sgx_sections.h:109:14: warning: redundant redeclaration of ‘sgx_status_t sgx_muse_trusted_register_pf_exception_handler()’ in same scope [-Wredundant-decls]
+  109 | sgx_status_t sgx_muse_trusted_register_pf_exception_handler(void);
+      |              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from Enclave/Enclave.cpp:33:
+Enclave/Enclave_t.h:42:14: note: previous declaration of ‘sgx_status_t sgx_muse_trusted_register_pf_exception_handler()’
+   42 | sgx_status_t sgx_muse_trusted_register_pf_exception_handler(void);
+      |              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+CXX  <=  Enclave/Enclave.cpp
+CXX  <=  Enclave/TrustedLibrary/Libc.cpp
+In file included from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/cwchar:110,
+                 from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/__string:60,
+                 from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/string_view:179,
+                 from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/string:511,
+                 from Enclave/TrustedLibrary/Libcxx.cpp:34:
+/data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/__support/sgx/support.h:6:8: warning: redundant redeclaration of ‘size_t mbsnrtowcs(wchar_t*, const char**, size_t, size_t, mbstate_t*)’ in same scope [-Wredundant-decls]
+    6 | size_t mbsnrtowcs(wchar_t *dst, const char **src,
+      |        ^~~~~~~~~~
+In file included from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/iosfwd:95,
+                 from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/__debug:17,
+                 from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/utility:206,
+                 from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/algorithm:652,
+                 from /data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/__string:57:
+/data1/cjh/enclave-quickstart/sgxsdk/include/tlibc/wchar.h:132:27: note: previous declaration of ‘size_t mbsnrtowcs(wchar_t*, const char**, size_t, size_t, mbstate_t*)’
+  132 | size_t      _TLIBC_CDECL_ mbsnrtowcs(wchar_t *__restrict, const char **__restrict, size_t, size_t, mbstate_t *__restrict);
+      |                           ^~~~~~~~~~
+/data1/cjh/enclave-quickstart/sgxsdk/include/libcxx/__support/sgx/support.h:8:8: warning: redundant redeclaration of ‘size_t wcsnrtombs(char*, const wchar_t**, size_t, size_t, mbstate_t*)’ in same scope [-Wredundant-decls]
+    8 | size_t wcsnrtombs(char *dst, const wchar_t **src,
+      |        ^~~~~~~~~~
+/data1/cjh/enclave-quickstart/sgxsdk/include/tlibc/wchar.h:131:27: note: previous declaration of ‘size_t wcsnrtombs(char*, const wchar_t**, size_t, size_t, mbstate_t*)’
+  131 | size_t      _TLIBC_CDECL_ wcsnrtombs(char *__restrict, const wchar_t **__restrict, size_t, size_t, mbstate_t *__restrict);
+      |                           ^~~~~~~~~~
+CXX  <=  Enclave/TrustedLibrary/Libcxx.cpp
+CXX  <=  Enclave/TrustedLibrary/Thread.cpp
+LINK =>  enclave.so
+Generate hash section for muse pages in enclave.
+[traverser_parameter manage_metadata.cpp:121] ProdID = 0
+[traverser_parameter manage_metadata.cpp:121] ISVSVN = 0
+[traverser_parameter manage_metadata.cpp:121] StackMaxSize = 0x40000
+[traverser_parameter manage_metadata.cpp:121] HeapMaxSize = 0x100000
+[traverser_parameter manage_metadata.cpp:121] TCSNum = 10
+[traverser_parameter manage_metadata.cpp:121] TCSPolicy = 1
+[traverser_parameter manage_metadata.cpp:121] DisableDebug = 0
+[traverser_parameter manage_metadata.cpp:121] MiscSelect = 1
+[traverser_parameter manage_metadata.cpp:121] MiscMask = 0xFFFFFFFF
+Hashing MUSE range rva [0x58000, 0x5b000)
+a4c3775c02b3f3a5fa4f0c842e2a357deb1fb4374d8ee6e40702d24c332e4fc9a4c3775c02b3f3a5fa4f0c842e2a357deb1fb4374d8ee6e40702d24c332e4fc9a4c3775c02b3f3a5fa4f0c842e2a357deb1fb4374d8ee6e40702d24c332e4fc9Finished hashing MUSE range rva [0x58000, 0x5b000)
+.sgx_hash rva=0x94000, file_offset=0x71000
+test_data_written_to_file: file_name=enclave_tmp.so, offset=0x71000
+Number of hashed pages written: 3
+4K bitmap base idx=88, pages=3, bytes=1
+Total segs: 3
+Hashed Page VA: 0x58000, Flags=0x205, seg_idx=0, seg_count=1, Hash: a4c3775c02b3f3a5fa4f0c842e2a357deb1fb4374d8ee6e40702d24c332e4fc9
+    seg[0]: va=0x58000 size=0x1000 flags=0x205
+Hashed Page VA: 0x59000, Flags=0x205, seg_idx=1, seg_count=1, Hash: a4c3775c02b3f3a5fa4f0c842e2a357deb1fb4374d8ee6e40702d24c332e4fc9
+    seg[0]: va=0x59000 size=0x1000 flags=0x205
+Hashed Page VA: 0x5a000, Flags=0x205, seg_idx=2, seg_count=1, Hash: a4c3775c02b3f3a5fa4f0c842e2a357deb1fb4374d8ee6e40702d24c332e4fc9
+    seg[0]: va=0x5a000 size=0x1000 flags=0x205
+Succeed.
+<EnclaveConfiguration>
+    <ProdID>0</ProdID>
+    <ISVSVN>0</ISVSVN>
+    <StackMaxSize>0x40000</StackMaxSize>
+    <HeapMaxSize>0x100000</HeapMaxSize>
+    <TCSNum>10</TCSNum>
+    <TCSPolicy>1</TCSPolicy>
+    <!-- Recommend changing 'DisableDebug' to 1 to make the enclave undebuggable for enclave release -->
+    <DisableDebug>0</DisableDebug>
+    <MiscSelect>1</MiscSelect>
+    <MiscMask>0xFFFFFFFF</MiscMask>
+</EnclaveConfiguration>
+GENHASH =>  genhash_for_enclave
+There is no enclave test key<Enclave_private_test.pem>.
+The project will generate a key<Enclave_private_test.pem> for test.
+[traverser_parameter manage_metadata.cpp:121] ProdID = 0
+[traverser_parameter manage_metadata.cpp:121] ISVSVN = 0
+[traverser_parameter manage_metadata.cpp:121] StackMaxSize = 0x40000
+[traverser_parameter manage_metadata.cpp:121] HeapMaxSize = 0x100000
+[traverser_parameter manage_metadata.cpp:121] TCSNum = 10
+[traverser_parameter manage_metadata.cpp:121] TCSPolicy = 1
+[traverser_parameter manage_metadata.cpp:121] DisableDebug = 0
+[traverser_parameter manage_metadata.cpp:121] MiscSelect = 1
+[traverser_parameter manage_metadata.cpp:121] MiscMask = 0xFFFFFFFF
+tcs_num 10, tcs_max_num 10, tcs_min_pool 1
+[check_xml_parameter manage_metadata.cpp:620] RSRV_MIN_SIZE  = 0x0000000000000000
+[check_xml_parameter manage_metadata.cpp:621] RSRV_INIT_SIZE = 0x0000000000000000
+[check_xml_parameter manage_metadata.cpp:622] RSRV_MAX_SIZE  = 0x0000000000000000
+[check_xml_parameter manage_metadata.cpp:623] USER_REGION_SIZE  = 0x0000000000000000
+[0;32mINFO: SGX2 only enclave, can only run on SGX2 platform.
+[0mTotal user region size: 0x0000000000020000
+Total edmm overhead: 0x0000000000010000
+[update_layout_entries manage_metadata.cpp:897] 
+	Entry Id( 0) =    1, HEAP_MIN        ,  Page Count =     1,  Attributes = 0x01,  Flags = 0x0000000000000203,  RVA = 0x0000000000316000 --- 0x0000000000316FFF
+	Entry Id( 1) =    2, HEAP_INIT       ,  Page Count =   255,  Attributes = 0x19,  Flags = 0x0000000000000203,  RVA = 0x0000000000317000 --- 0x0000000000415FFF
+	Entry Id( 2) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000416000 --- 0x0000000000425FFF
+	Entry Id( 3) =    7, STACK_MAX       ,  Page Count =    62,  Attributes = 0x5B,  Flags = 0x0000000000000203,  RVA = 0x0000000000426000 --- 0x0000000000463FFF
+	Entry Id( 4) =    8, STACK_MIN       ,  Page Count =     2,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x0000000000464000 --- 0x0000000000465FFF
+	Entry Id( 5) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000466000 --- 0x0000000000475FFF
+	Entry Id( 6) =    4, TCS             ,  Page Count =     1,  Attributes = 0x03,  Flags = 0x0000000000000100,  RVA = 0x0000000000476000 --- 0x0000000000476FFF
+	Entry Id( 7) =    6, SSA             ,  Page Count =     2,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x0000000000477000 --- 0x0000000000478FFF
+	Entry Id( 8) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000479000 --- 0x0000000000488FFF
+	Entry Id( 9) =    5, TD              ,  Page Count =     1,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x0000000000489000 --- 0x0000000000489FFF
+	Entry Id(10) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x000000000048A000 --- 0x0000000000499FFF
+	Entry Id(11) =    7, STACK_MAX       ,  Page Count =    62,  Attributes = 0x43,  Flags = 0x0000000000000203,  RVA = 0x000000000049A000 --- 0x00000000004D7FFF
+	Entry Id(12) =    8, STACK_MIN       ,  Page Count =     2,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x00000000004D8000 --- 0x00000000004D9FFF
+	Entry Id(13) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x00000000004DA000 --- 0x00000000004E9FFF
+	Entry Id(14) =    4, TCS             ,  Page Count =     1,  Attributes = 0x03,  Flags = 0x0000000000000100,  RVA = 0x00000000004EA000 --- 0x00000000004EAFFF
+	Entry Id(15) =    6, SSA             ,  Page Count =     2,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x00000000004EB000 --- 0x00000000004ECFFF
+	Entry Id(16) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x00000000004ED000 --- 0x00000000004FCFFF
+	Entry Id(17) =    5, TD              ,  Page Count =     1,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x00000000004FD000 --- 0x00000000004FDFFF
+	Entry Id(18) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x00000000004FE000 --- 0x000000000050DFFF
+	Entry Id(19) =    7, STACK_MAX       ,  Page Count =    62,  Attributes = 0x47,  Flags = 0x0000000000000203,  RVA = 0x000000000050E000 --- 0x000000000054BFFF
+	Entry Id(20) =    8, STACK_MIN       ,  Page Count =     2,  Attributes = 0x07,  Flags = 0x0000000000000203,  RVA = 0x000000000054C000 --- 0x000000000054DFFF
+	Entry Id(21) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x000000000054E000 --- 0x000000000055DFFF
+	Entry Id(22) =    4, TCS             ,  Page Count =     1,  Attributes = 0x07,  Flags = 0x0000000000000100,  RVA = 0x000000000055E000 --- 0x000000000055EFFF
+	Entry Id(23) =    6, SSA             ,  Page Count =     2,  Attributes = 0x07,  Flags = 0x0000000000000203,  RVA = 0x000000000055F000 --- 0x0000000000560FFF
+	Entry Id(24) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000561000 --- 0x0000000000570FFF
+	Entry Id(25) =    5, TD              ,  Page Count =     1,  Attributes = 0x07,  Flags = 0x0000000000000203,  RVA = 0x0000000000571000 --- 0x0000000000571FFF
+	Entry Id(26) = 4105, THREAD_GROUP    ,  Entry Count =    8,  Load Times = 7,     LStep = 0x0000000000074000,  RVA = 0x0000000000572000 --- 0x000000000089DFFF
+	Entry Id(27) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x000000000089E000 --- 0x00000000008ADFFF
+	Entry Id(28) =   17, STACK_DYN_MAX   ,  Page Count =    62,  Attributes = 0x48,  Flags = 0x0000000000000203,  RVA = 0x00000000008AE000 --- 0x00000000008EBFFF
+	Entry Id(29) =   18, STACK_DYN_MIN   ,  Page Count =     2,  Attributes = 0x28,  Flags = 0x0000000000000203,  RVA = 0x00000000008EC000 --- 0x00000000008EDFFF
+	Entry Id(30) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x00000000008EE000 --- 0x00000000008FDFFF
+	Entry Id(31) =   14, TCS_DYN         ,  Page Count =     1,  Attributes = 0x28,  Flags = 0x0000000000000100,  RVA = 0x00000000008FE000 --- 0x00000000008FEFFF
+	Entry Id(32) =   16, SSA_DYN         ,  Page Count =     2,  Attributes = 0x28,  Flags = 0x0000000000000203,  RVA = 0x00000000008FF000 --- 0x0000000000900FFF
+	Entry Id(33) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000901000 --- 0x0000000000910FFF
+	Entry Id(34) =   15, TD_DYN          ,  Page Count =     1,  Attributes = 0x28,  Flags = 0x0000000000000203,  RVA = 0x0000000000911000 --- 0x0000000000911FFF
+	Entry Id(35) = 4115, THREAD_GROUP_DYN,  Entry Count =    8,  Load Times = 8,     LStep = 0x0000000000074000,  RVA = 0x0000000000912000 --- 0x0000000000CB1FFF
+	Entry Id(36) =   23, USER_REGION     ,  Page Count =    32,  Attributes = 0x08,  Flags = 0x0000000000000203,  RVA = 0x0000000000CB2000 --- 0x0000000000CD1FFF
+[build_layout_entries manage_metadata.cpp:1030] 
+Enclave: Size = 0x0000000000CD2000, Rounded Size = 0x0000000001000000
+	Entry Id( 0) =   10, GUARD           ,  Page Count =   814,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000CD2000 --- 0x0000000000FFFFFF
+[do_update_global_data update_global_data.hxx:118] 
+Global Data:
+	Enclave size     = 0x0000000001000000
+	Heap Offset      = 0x0000000000316000
+	Heap Size        = 0x0000000000100000
+	Reserved Mem Offset      = 0x0000000000000000
+	Reserved Mem Size        = 0x0000000000000000
+	Thread Policy    = 0x0000000000000001
+	Layout Table:
+	Entry Id( 1) =    1, HEAP_MIN        ,  Page Count =     1,  Attributes = 0x01,  Flags = 0x0000000000000203,  RVA = 0x0000000000316000 --- 0x0000000000317000
+	Entry Id( 2) =    2, HEAP_INIT       ,  Page Count =   255,  Attributes = 0x19,  Flags = 0x0000000000000203,  RVA = 0x0000000000317000 --- 0x0000000000416000
+	Entry Id( 3) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000416000 --- 0x0000000000426000
+	Entry Id( 4) =    7, STACK_MAX       ,  Page Count =    62,  Attributes = 0x5B,  Flags = 0x0000000000000203,  RVA = 0x0000000000426000 --- 0x0000000000464000
+	Entry Id( 5) =    8, STACK_MIN       ,  Page Count =     2,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x0000000000464000 --- 0x0000000000466000
+	Entry Id( 6) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000466000 --- 0x0000000000476000
+	Entry Id( 7) =    4, TCS             ,  Page Count =     1,  Attributes = 0x03,  Flags = 0x0000000000000100,  RVA = 0x0000000000476000 --- 0x0000000000477000
+	Entry Id( 8) =    6, SSA             ,  Page Count =     2,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x0000000000477000 --- 0x0000000000479000
+	Entry Id( 9) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000479000 --- 0x0000000000489000
+	Entry Id(10) =    5, TD              ,  Page Count =     1,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x0000000000489000 --- 0x000000000048A000
+	Entry Id(11) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x000000000048A000 --- 0x000000000049A000
+	Entry Id(12) =    7, STACK_MAX       ,  Page Count =    62,  Attributes = 0x43,  Flags = 0x0000000000000203,  RVA = 0x000000000049A000 --- 0x00000000004D8000
+	Entry Id(13) =    8, STACK_MIN       ,  Page Count =     2,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x00000000004D8000 --- 0x00000000004DA000
+	Entry Id(14) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x00000000004DA000 --- 0x00000000004EA000
+	Entry Id(15) =    4, TCS             ,  Page Count =     1,  Attributes = 0x03,  Flags = 0x0000000000000100,  RVA = 0x00000000004EA000 --- 0x00000000004EB000
+	Entry Id(16) =    6, SSA             ,  Page Count =     2,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x00000000004EB000 --- 0x00000000004ED000
+	Entry Id(17) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x00000000004ED000 --- 0x00000000004FD000
+	Entry Id(18) =    5, TD              ,  Page Count =     1,  Attributes = 0x03,  Flags = 0x0000000000000203,  RVA = 0x00000000004FD000 --- 0x00000000004FE000
+	Entry Id(19) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x00000000004FE000 --- 0x000000000050E000
+	Entry Id(20) =    7, STACK_MAX       ,  Page Count =    62,  Attributes = 0x47,  Flags = 0x0000000000000203,  RVA = 0x000000000050E000 --- 0x000000000054C000
+	Entry Id(21) =    8, STACK_MIN       ,  Page Count =     2,  Attributes = 0x07,  Flags = 0x0000000000000203,  RVA = 0x000000000054C000 --- 0x000000000054E000
+	Entry Id(22) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x000000000054E000 --- 0x000000000055E000
+	Entry Id(23) =    4, TCS             ,  Page Count =     1,  Attributes = 0x07,  Flags = 0x0000000000000100,  RVA = 0x000000000055E000 --- 0x000000000055F000
+	Entry Id(24) =    6, SSA             ,  Page Count =     2,  Attributes = 0x07,  Flags = 0x0000000000000203,  RVA = 0x000000000055F000 --- 0x0000000000561000
+	Entry Id(25) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000561000 --- 0x0000000000571000
+	Entry Id(26) =    5, TD              ,  Page Count =     1,  Attributes = 0x07,  Flags = 0x0000000000000203,  RVA = 0x0000000000571000 --- 0x0000000000572000
+	Entry Id(27) = 4105, THREAD_GROUP    ,  Entry Count =    8,  Load Times = 7,     LStep = 0x0000000000074000
+	Entry Id(28) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x000000000089E000 --- 0x00000000008AE000
+	Entry Id(29) =   17, STACK_DYN_MAX   ,  Page Count =    62,  Attributes = 0x48,  Flags = 0x0000000000000203,  RVA = 0x00000000008AE000 --- 0x00000000008EC000
+	Entry Id(30) =   18, STACK_DYN_MIN   ,  Page Count =     2,  Attributes = 0x28,  Flags = 0x0000000000000203,  RVA = 0x00000000008EC000 --- 0x00000000008EE000
+	Entry Id(31) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x00000000008EE000 --- 0x00000000008FE000
+	Entry Id(32) =   14, TCS_DYN         ,  Page Count =     1,  Attributes = 0x28,  Flags = 0x0000000000000100,  RVA = 0x00000000008FE000 --- 0x00000000008FF000
+	Entry Id(33) =   16, SSA_DYN         ,  Page Count =     2,  Attributes = 0x28,  Flags = 0x0000000000000203,  RVA = 0x00000000008FF000 --- 0x0000000000901000
+	Entry Id(34) =   10, GUARD           ,  Page Count =    16,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000901000 --- 0x0000000000911000
+	Entry Id(35) =   15, TD_DYN          ,  Page Count =     1,  Attributes = 0x28,  Flags = 0x0000000000000203,  RVA = 0x0000000000911000 --- 0x0000000000912000
+	Entry Id(36) = 4115, THREAD_GROUP_DYN,  Entry Count =    8,  Load Times = 8,     LStep = 0x0000000000074000
+	Entry Id(37) =   23, USER_REGION     ,  Page Count =    32,  Attributes = 0x08,  Flags = 0x0000000000000203,  RVA = 0x0000000000CB2000 --- 0x0000000000CD2000
+	Entry Id(38) =   10, GUARD           ,  Page Count =   814,  Attributes = 0x00,  Flags = 0x0000000000000000,  RVA = 0x0000000000CD2000 --- 0x0000000001000000
+[load_enclave /data1/cjh/enclave-quickstart/psw/urts/loader.cpp:1066] load_enclave: this=0x573c0ec85200 mapped_file_base=0x751df7000000 metadata=0x7ffdfa085de0 metadata_delta=0xae003085de0 lc=(nil) debug=0
+[validate_metadata /data1/cjh/enclave-quickstart/psw/urts/loader.cpp:991] validate_metadata: this=0x573c0ec85200 mapped_file_base=0x751df7000000 metadata=0x7ffdfa085de0 metadata_delta=0xae003085de0
+[build_secs /data1/cjh/enclave-quickstart/psw/urts/loader.cpp:689] [urts] build_secs: enclave start=(nil), size=0x1000000 (16384 KB)
+[cjh] build_muse_pages range map: rva=0x58000, size=0x3000
+Skip MUSE range allocation in sign tool mode.
+[build_image /data1/cjh/enclave-quickstart/psw/urts/loader.cpp:834] 
+	Metadata Version = 0x0000000300000003
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    1, HEAP_MIN        , Page Count =     1, Attributes = 0x01, Flags = 0x0000000000000203, RVA = 0x0000000000316000 -> RVA = 0x0000000000316000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    2, HEAP_INIT       , Page Count =   255, Attributes = 0x19, Flags = 0x0000000000000203, RVA = 0x0000000000317000 -> RVA = 0x0000000000317000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000416000 -> RVA = 0x0000000000416000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    7, STACK_MAX       , Page Count =    62, Attributes = 0x5B, Flags = 0x0000000000000203, RVA = 0x0000000000426000 -> RVA = 0x0000000000426000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    8, STACK_MIN       , Page Count =     2, Attributes = 0x03, Flags = 0x0000000000000203, RVA = 0x0000000000464000 -> RVA = 0x0000000000464000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000466000 -> RVA = 0x0000000000466000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    4, TCS             , Page Count =     1, Attributes = 0x03, Flags = 0x0000000000000100, RVA = 0x0000000000476000 -> RVA = 0x0000000000476000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    6, SSA             , Page Count =     2, Attributes = 0x03, Flags = 0x0000000000000203, RVA = 0x0000000000477000 -> RVA = 0x0000000000477000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000479000 -> RVA = 0x0000000000479000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    5, TD              , Page Count =     1, Attributes = 0x03, Flags = 0x0000000000000203, RVA = 0x0000000000489000 -> RVA = 0x0000000000489000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000048A000 -> RVA = 0x000000000048A000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    7, STACK_MAX       , Page Count =    62, Attributes = 0x43, Flags = 0x0000000000000203, RVA = 0x000000000049A000 -> RVA = 0x000000000049A000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    8, STACK_MIN       , Page Count =     2, Attributes = 0x03, Flags = 0x0000000000000203, RVA = 0x00000000004D8000 -> RVA = 0x00000000004D8000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000004DA000 -> RVA = 0x00000000004DA000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    4, TCS             , Page Count =     1, Attributes = 0x03, Flags = 0x0000000000000100, RVA = 0x00000000004EA000 -> RVA = 0x00000000004EA000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    6, SSA             , Page Count =     2, Attributes = 0x03, Flags = 0x0000000000000203, RVA = 0x00000000004EB000 -> RVA = 0x00000000004EB000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000004ED000 -> RVA = 0x00000000004ED000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    5, TD              , Page Count =     1, Attributes = 0x03, Flags = 0x0000000000000203, RVA = 0x00000000004FD000 -> RVA = 0x00000000004FD000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000004FE000 -> RVA = 0x00000000004FE000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    7, STACK_MAX       , Page Count =    62, Attributes = 0x47, Flags = 0x0000000000000203, RVA = 0x000000000050E000 -> RVA = 0x000000000050E000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    8, STACK_MIN       , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000054C000 -> RVA = 0x000000000054C000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000054E000 -> RVA = 0x000000000054E000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    4, TCS             , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000100, RVA = 0x000000000055E000 -> RVA = 0x000000000055E000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    6, SSA             , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000055F000 -> RVA = 0x000000000055F000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000561000 -> RVA = 0x0000000000561000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =    5, TD              , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x0000000000571000 -> RVA = 0x0000000000571000
+build_contexts, step = 0x0000000000000000
+	Entry Id( 0) = 4105, THREAD_GROUP    , Entry Count =    8, Load Times = 7,    LStep = 0x0000000000074000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000004FE000 -> RVA = 0x0000000000572000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =    7, STACK_MAX       , Page Count =    62, Attributes = 0x47, Flags = 0x0000000000000203, RVA = 0x000000000050E000 -> RVA = 0x0000000000582000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =    8, STACK_MIN       , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000054C000 -> RVA = 0x00000000005C0000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000054E000 -> RVA = 0x00000000005C2000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =    4, TCS             , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000100, RVA = 0x000000000055E000 -> RVA = 0x00000000005D2000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =    6, SSA             , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000055F000 -> RVA = 0x00000000005D3000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000561000 -> RVA = 0x00000000005D5000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =    5, TD              , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x0000000000571000 -> RVA = 0x00000000005E5000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000004FE000 -> RVA = 0x00000000005E6000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =    7, STACK_MAX       , Page Count =    62, Attributes = 0x47, Flags = 0x0000000000000203, RVA = 0x000000000050E000 -> RVA = 0x00000000005F6000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =    8, STACK_MIN       , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000054C000 -> RVA = 0x0000000000634000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000054E000 -> RVA = 0x0000000000636000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =    4, TCS             , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000100, RVA = 0x000000000055E000 -> RVA = 0x0000000000646000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =    6, SSA             , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000055F000 -> RVA = 0x0000000000647000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000561000 -> RVA = 0x0000000000649000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =    5, TD              , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x0000000000571000 -> RVA = 0x0000000000659000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000004FE000 -> RVA = 0x000000000065A000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =    7, STACK_MAX       , Page Count =    62, Attributes = 0x47, Flags = 0x0000000000000203, RVA = 0x000000000050E000 -> RVA = 0x000000000066A000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =    8, STACK_MIN       , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000054C000 -> RVA = 0x00000000006A8000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000054E000 -> RVA = 0x00000000006AA000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =    4, TCS             , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000100, RVA = 0x000000000055E000 -> RVA = 0x00000000006BA000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =    6, SSA             , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000055F000 -> RVA = 0x00000000006BB000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000561000 -> RVA = 0x00000000006BD000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =    5, TD              , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x0000000000571000 -> RVA = 0x00000000006CD000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000004FE000 -> RVA = 0x00000000006CE000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =    7, STACK_MAX       , Page Count =    62, Attributes = 0x47, Flags = 0x0000000000000203, RVA = 0x000000000050E000 -> RVA = 0x00000000006DE000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =    8, STACK_MIN       , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000054C000 -> RVA = 0x000000000071C000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000054E000 -> RVA = 0x000000000071E000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =    4, TCS             , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000100, RVA = 0x000000000055E000 -> RVA = 0x000000000072E000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =    6, SSA             , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000055F000 -> RVA = 0x000000000072F000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000561000 -> RVA = 0x0000000000731000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =    5, TD              , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x0000000000571000 -> RVA = 0x0000000000741000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000004FE000 -> RVA = 0x0000000000742000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =    7, STACK_MAX       , Page Count =    62, Attributes = 0x47, Flags = 0x0000000000000203, RVA = 0x000000000050E000 -> RVA = 0x0000000000752000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =    8, STACK_MIN       , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000054C000 -> RVA = 0x0000000000790000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000054E000 -> RVA = 0x0000000000792000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =    4, TCS             , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000100, RVA = 0x000000000055E000 -> RVA = 0x00000000007A2000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =    6, SSA             , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000055F000 -> RVA = 0x00000000007A3000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000561000 -> RVA = 0x00000000007A5000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =    5, TD              , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x0000000000571000 -> RVA = 0x00000000007B5000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000004FE000 -> RVA = 0x00000000007B6000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =    7, STACK_MAX       , Page Count =    62, Attributes = 0x47, Flags = 0x0000000000000203, RVA = 0x000000000050E000 -> RVA = 0x00000000007C6000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =    8, STACK_MIN       , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000054C000 -> RVA = 0x0000000000804000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000054E000 -> RVA = 0x0000000000806000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =    4, TCS             , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000100, RVA = 0x000000000055E000 -> RVA = 0x0000000000816000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =    6, SSA             , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000055F000 -> RVA = 0x0000000000817000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000561000 -> RVA = 0x0000000000819000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =    5, TD              , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x0000000000571000 -> RVA = 0x0000000000829000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000004FE000 -> RVA = 0x000000000082A000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =    7, STACK_MAX       , Page Count =    62, Attributes = 0x47, Flags = 0x0000000000000203, RVA = 0x000000000050E000 -> RVA = 0x000000000083A000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =    8, STACK_MIN       , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000054C000 -> RVA = 0x0000000000878000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000054E000 -> RVA = 0x000000000087A000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =    4, TCS             , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000100, RVA = 0x000000000055E000 -> RVA = 0x000000000088A000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =    6, SSA             , Page Count =     2, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x000000000055F000 -> RVA = 0x000000000088B000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000561000 -> RVA = 0x000000000088D000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =    5, TD              , Page Count =     1, Attributes = 0x07, Flags = 0x0000000000000203, RVA = 0x0000000000571000 -> RVA = 0x000000000089D000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000089E000 -> RVA = 0x000000000089E000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   17, STACK_DYN_MAX   , Page Count =    62, Attributes = 0x48, Flags = 0x0000000000000203, RVA = 0x00000000008AE000 -> RVA = 0x00000000008AE000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   18, STACK_DYN_MIN   , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008EC000 -> RVA = 0x00000000008EC000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000008EE000 -> RVA = 0x00000000008EE000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   14, TCS_DYN         , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000100, RVA = 0x00000000008FE000 -> RVA = 0x00000000008FE000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   16, SSA_DYN         , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008FF000 -> RVA = 0x00000000008FF000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000901000 -> RVA = 0x0000000000901000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   15, TD_DYN          , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x0000000000911000 -> RVA = 0x0000000000911000
+build_contexts, step = 0x0000000000000000
+	Entry Id( 0) = 4115, THREAD_GROUP_DYN, Entry Count =    8, Load Times = 8,    LStep = 0x0000000000074000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000089E000 -> RVA = 0x0000000000912000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =   17, STACK_DYN_MAX   , Page Count =    62, Attributes = 0x48, Flags = 0x0000000000000203, RVA = 0x00000000008AE000 -> RVA = 0x0000000000922000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =   18, STACK_DYN_MIN   , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008EC000 -> RVA = 0x0000000000960000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000008EE000 -> RVA = 0x0000000000962000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =   14, TCS_DYN         , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000100, RVA = 0x00000000008FE000 -> RVA = 0x0000000000972000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =   16, SSA_DYN         , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008FF000 -> RVA = 0x0000000000973000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000901000 -> RVA = 0x0000000000975000
+build_contexts, step = 0x0000000000074000
+	build_context
+	Entry Id     =   15, TD_DYN          , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x0000000000911000 -> RVA = 0x0000000000985000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000089E000 -> RVA = 0x0000000000986000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =   17, STACK_DYN_MAX   , Page Count =    62, Attributes = 0x48, Flags = 0x0000000000000203, RVA = 0x00000000008AE000 -> RVA = 0x0000000000996000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =   18, STACK_DYN_MIN   , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008EC000 -> RVA = 0x00000000009D4000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000008EE000 -> RVA = 0x00000000009D6000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =   14, TCS_DYN         , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000100, RVA = 0x00000000008FE000 -> RVA = 0x00000000009E6000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =   16, SSA_DYN         , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008FF000 -> RVA = 0x00000000009E7000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000901000 -> RVA = 0x00000000009E9000
+build_contexts, step = 0x00000000000E8000
+	build_context
+	Entry Id     =   15, TD_DYN          , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x0000000000911000 -> RVA = 0x00000000009F9000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000089E000 -> RVA = 0x00000000009FA000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =   17, STACK_DYN_MAX   , Page Count =    62, Attributes = 0x48, Flags = 0x0000000000000203, RVA = 0x00000000008AE000 -> RVA = 0x0000000000A0A000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =   18, STACK_DYN_MIN   , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008EC000 -> RVA = 0x0000000000A48000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000008EE000 -> RVA = 0x0000000000A4A000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =   14, TCS_DYN         , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000100, RVA = 0x00000000008FE000 -> RVA = 0x0000000000A5A000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =   16, SSA_DYN         , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008FF000 -> RVA = 0x0000000000A5B000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000901000 -> RVA = 0x0000000000A5D000
+build_contexts, step = 0x000000000015C000
+	build_context
+	Entry Id     =   15, TD_DYN          , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x0000000000911000 -> RVA = 0x0000000000A6D000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000089E000 -> RVA = 0x0000000000A6E000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =   17, STACK_DYN_MAX   , Page Count =    62, Attributes = 0x48, Flags = 0x0000000000000203, RVA = 0x00000000008AE000 -> RVA = 0x0000000000A7E000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =   18, STACK_DYN_MIN   , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008EC000 -> RVA = 0x0000000000ABC000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000008EE000 -> RVA = 0x0000000000ABE000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =   14, TCS_DYN         , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000100, RVA = 0x00000000008FE000 -> RVA = 0x0000000000ACE000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =   16, SSA_DYN         , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008FF000 -> RVA = 0x0000000000ACF000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000901000 -> RVA = 0x0000000000AD1000
+build_contexts, step = 0x00000000001D0000
+	build_context
+	Entry Id     =   15, TD_DYN          , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x0000000000911000 -> RVA = 0x0000000000AE1000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000089E000 -> RVA = 0x0000000000AE2000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =   17, STACK_DYN_MAX   , Page Count =    62, Attributes = 0x48, Flags = 0x0000000000000203, RVA = 0x00000000008AE000 -> RVA = 0x0000000000AF2000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =   18, STACK_DYN_MIN   , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008EC000 -> RVA = 0x0000000000B30000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000008EE000 -> RVA = 0x0000000000B32000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =   14, TCS_DYN         , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000100, RVA = 0x00000000008FE000 -> RVA = 0x0000000000B42000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =   16, SSA_DYN         , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008FF000 -> RVA = 0x0000000000B43000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000901000 -> RVA = 0x0000000000B45000
+build_contexts, step = 0x0000000000244000
+	build_context
+	Entry Id     =   15, TD_DYN          , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x0000000000911000 -> RVA = 0x0000000000B55000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000089E000 -> RVA = 0x0000000000B56000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =   17, STACK_DYN_MAX   , Page Count =    62, Attributes = 0x48, Flags = 0x0000000000000203, RVA = 0x00000000008AE000 -> RVA = 0x0000000000B66000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =   18, STACK_DYN_MIN   , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008EC000 -> RVA = 0x0000000000BA4000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000008EE000 -> RVA = 0x0000000000BA6000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =   14, TCS_DYN         , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000100, RVA = 0x00000000008FE000 -> RVA = 0x0000000000BB6000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =   16, SSA_DYN         , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008FF000 -> RVA = 0x0000000000BB7000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000901000 -> RVA = 0x0000000000BB9000
+build_contexts, step = 0x00000000002B8000
+	build_context
+	Entry Id     =   15, TD_DYN          , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x0000000000911000 -> RVA = 0x0000000000BC9000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000089E000 -> RVA = 0x0000000000BCA000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =   17, STACK_DYN_MAX   , Page Count =    62, Attributes = 0x48, Flags = 0x0000000000000203, RVA = 0x00000000008AE000 -> RVA = 0x0000000000BDA000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =   18, STACK_DYN_MIN   , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008EC000 -> RVA = 0x0000000000C18000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000008EE000 -> RVA = 0x0000000000C1A000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =   14, TCS_DYN         , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000100, RVA = 0x00000000008FE000 -> RVA = 0x0000000000C2A000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =   16, SSA_DYN         , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008FF000 -> RVA = 0x0000000000C2B000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000901000 -> RVA = 0x0000000000C2D000
+build_contexts, step = 0x000000000032C000
+	build_context
+	Entry Id     =   15, TD_DYN          , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x0000000000911000 -> RVA = 0x0000000000C3D000
+build_contexts, step = 0x00000000003A0000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x000000000089E000 -> RVA = 0x0000000000C3E000
+build_contexts, step = 0x00000000003A0000
+	build_context
+	Entry Id     =   17, STACK_DYN_MAX   , Page Count =    62, Attributes = 0x48, Flags = 0x0000000000000203, RVA = 0x00000000008AE000 -> RVA = 0x0000000000C4E000
+build_contexts, step = 0x00000000003A0000
+	build_context
+	Entry Id     =   18, STACK_DYN_MIN   , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008EC000 -> RVA = 0x0000000000C8C000
+build_contexts, step = 0x00000000003A0000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x00000000008EE000 -> RVA = 0x0000000000C8E000
+build_contexts, step = 0x00000000003A0000
+	build_context
+	Entry Id     =   14, TCS_DYN         , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000100, RVA = 0x00000000008FE000 -> RVA = 0x0000000000C9E000
+build_contexts, step = 0x00000000003A0000
+	build_context
+	Entry Id     =   16, SSA_DYN         , Page Count =     2, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x00000000008FF000 -> RVA = 0x0000000000C9F000
+build_contexts, step = 0x00000000003A0000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =    16, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000901000 -> RVA = 0x0000000000CA1000
+build_contexts, step = 0x00000000003A0000
+	build_context
+	Entry Id     =   15, TD_DYN          , Page Count =     1, Attributes = 0x28, Flags = 0x0000000000000203, RVA = 0x0000000000911000 -> RVA = 0x0000000000CB1000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   23, USER_REGION     , Page Count =    32, Attributes = 0x08, Flags = 0x0000000000000203, RVA = 0x0000000000CB2000 -> RVA = 0x0000000000CB2000
+build_contexts, step = 0x0000000000000000
+	build_context
+	Entry Id     =   10, GUARD           , Page Count =   814, Attributes = 0x00, Flags = 0x0000000000000000, RVA = 0x0000000000CD2000 -> RVA = 0x0000000000CD2000
+m_enclave_hash: m_enclave_hash[0,1,2,3] = 1571ce2c.
+m_enclave_hash[4,5,6,7] = d8d81954.
+m_enclave_hash[8,9,10,11] = f79d3558.
+m_enclave_hash[12,13,14,15] = 9d0dbbbc.
+m_enclave_hash[16,17,18,19] = eb95b22c.
+m_enclave_hash[20,21,22,23] = f96dd4e7.
+m_enclave_hash[24,25,26,27] = 41df4922.
+m_enclave_hash[28,29,30,31] = a585afda.
+[measure_enclave sign_tool.cpp:769] 
+The required memory is 7057408B.
+The required memory is 0x6bb000, 6892 KB.
+generate_compatible_metadata: Only requires SGX2 metadata
+Succeed.
+<EnclaveConfiguration>
+    <ProdID>0</ProdID>
+    <ISVSVN>0</ISVSVN>
+    <StackMaxSize>0x40000</StackMaxSize>
+    <HeapMaxSize>0x100000</HeapMaxSize>
+    <TCSNum>10</TCSNum>
+    <TCSPolicy>1</TCSPolicy>
+    <!-- Recommend changing 'DisableDebug' to 1 to make the enclave undebuggable for enclave release -->
+    <DisableDebug>0</DisableDebug>
+    <MiscSelect>1</MiscSelect>
+    <MiscMask>0xFFFFFFFF</MiscMask>
+</EnclaveConfiguration>
+SIGN =>  enclave.signed.so
+The project has been built in debug hardware mode.
+make[1]: Leaving directory '/data1/cjh/gaze_artifact/sgx/SampleCode/SampleEnclave'
